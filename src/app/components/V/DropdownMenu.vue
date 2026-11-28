@@ -1,14 +1,17 @@
 <template>
    <UDropdownMenu
-      class="fixed right-[max(0px,(100%-var(--ui-container))/2)] bottom-4 z-100 mr-4 sm:mr-6 lg:mr-8 lg:mb-12"
-      :ui="{ content: 'overflow-visible bg-transparent shadow-none ring-0' }"
+      class="fixed right-4 bottom-4 z-100"
+      :ui="{ content: 'floating-menu-content overflow-visible bg-transparent shadow-none ring-0 data-[state=open]:animate-none data-[state=closed]:animate-none' }"
       :content="{
          align: 'end',
          side: 'top',
       }"
    >
       <template #content-top>
-         <div class="mb-2 flex flex-col items-end gap-2 *:rounded-3xl *:p-4">
+         <div
+            :ref="setItemDelays"
+            class="menu-actions mb-2 flex flex-col items-end gap-2 *:rounded-3xl *:p-4"
+         >
             <slot />
          </div>
       </template>
@@ -17,14 +20,74 @@
          <UButton
             icon="lucide:plus"
             variant="solid"
-            color="primary"
             size="lg"
-            :aria-label="open ? 'Close menu' : 'Open menu'"
+            color="info"
             class="p-4 transition-transform duration-200 motion-reduce:transition-none"
-            :class="{ '-rotate-45 rounded-full bg-inverted': open }"
+            :class="{ '-rotate-45 rounded-full bg-info': open }"
          />
       </template>
    </UDropdownMenu>
 </template>
 
-<script setup lang="ts"></script>
+<script setup lang="ts">
+function setItemDelays(container: unknown) {
+   if (!(container instanceof HTMLElement)) return;
+
+   const items = Array.from(container.children);
+   const lastIndex = Math.max(0, items.length - 1);
+   container.closest<HTMLElement>(".floating-menu-content")?.style
+      .setProperty("--last-delay", `${lastIndex * 55}ms`);
+
+   items.forEach((item, index) => {
+      if (item instanceof HTMLElement) {
+         item.style.setProperty("--enter-delay", `${(lastIndex - index) * 55}ms`);
+         item.style.setProperty("--exit-delay", `${index * 55}ms`);
+      }
+   });
+}
+</script>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+   :global(.floating-menu-content) {
+      --action-duration: 280ms;
+   }
+
+   /* Reka waits for the content animation before unmounting the menu. */
+   :global(.floating-menu-content[data-state="closed"]) {
+      animation: menu-close calc(var(--action-duration) + var(--last-delay, 0ms)) linear;
+      pointer-events: none;
+   }
+
+   .menu-actions > :deep(*) {
+      transform-origin: right bottom;
+      animation: action-enter var(--action-duration) ease-out var(--enter-delay, 0ms) backwards;
+   }
+
+   [data-state="closed"] .menu-actions > :deep(*) {
+      animation: action-exit var(--action-duration) ease-in var(--exit-delay, 0ms) both;
+   }
+}
+
+@keyframes action-exit {
+   to {
+      opacity: 0;
+      transform: translate(0.875rem, 0.375rem) scale(0.94);
+   }
+}
+
+@keyframes menu-close {
+   from, to { opacity: 1; }
+}
+
+@keyframes action-enter {
+   from {
+      opacity: 0;
+      transform: translate(0.875rem, 0.375rem) scale(0.94);
+   }
+   to {
+      opacity: 1;
+      transform: none;
+   }
+}
+</style>

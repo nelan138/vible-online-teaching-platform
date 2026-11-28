@@ -3,66 +3,28 @@
       <UPageHeader :title="courseName" />
 
       <template #left>
-         <UPageAside class="lg:ms-0">
-            <template #top>
-               <UInput
-                  v-model="filter"
-                  icon="lucide:search"
-                  aria-label="Filter courses"
-                  placeholder="Filter..."
-                  variant="soft"
-               />
-            </template>
-
+         <UPageAside>
             <UContentNavigation
-               v-if="filteredCourseLinks.length"
-               variant="link"
-               :navigation="[
-                  {
-                     title: 'My Courses',
-                     path: '/user/courses',
-                     children: filteredCourseLinks,
-                  },
-               ]"
+               :navigation="navLinks"
                :collapsible="false"
+               variant="link"
+               highlight
+               class="px-8"
             />
-            <p v-else-if="filter" class="text-sm text-muted">
-               No matching courses
-            </p>
          </UPageAside>
       </template>
 
       <template #right>
-         <UContentToc
-            highlight
-            highlight-color="primary"
-            highlight-variant="circuit"
-            :title="courseName"
-            :links="tocLinks"
-         />
+         <UPageAside>
+            <UContentToc
+               highlight
+               highlight-color="primary"
+               highlight-variant="circuit"
+               :title="courseName"
+               :links="tocLinks"
+            />
+         </UPageAside>
       </template>
-
-      <h1 id="recent-activities" class="text-heading-1">Recent activities</h1>
-
-      <div class="space-y-4">
-         <UBlogPost
-            title="Introducing Nuxt Icon v1"
-            description="Discover Nuxt Icon v1 - a modern, versatile, and customizable icon solution for your Nuxt projects."
-            date="2024-11-25"
-         />
-
-         <UBlogPost
-            title="Introducing Nuxt Icon v1"
-            description="Discover Nuxt Icon v1 - a modern, versatile, and customizable icon solution for your Nuxt projects."
-            date="2024-11-25"
-         />
-
-         <UBlogPost
-            title="Introducing Nuxt Icon v1"
-            description="Discover Nuxt Icon v1 - a modern, versatile, and customizable icon solution for your Nuxt projects."
-            date="2024-11-25"
-         />
-      </div>
 
       <h1 id="content" class="text-heading-1">Content</h1>
 
@@ -81,29 +43,17 @@
             <p>Content Here!</p>
          </VContentCard>
       </template>
-
-      <h1 id="assignments" class="text-heading-1">Assignments</h1>
    </UPage>
 </template>
 
 <script setup lang="ts">
 import type { ContentTocLink } from "@nuxt/ui";
-
-const route = useRoute();
-const courseId = route.params.courseId as string;
-const user = route.meta.user;
+const courseName = computed(() => contentsStore.contents[0]?.courseName);
 const contentsStore = useCourseContentsStore();
+const route = useRoute();
+const user = route.meta.user;
 const teacherCoursesStore = useTeacherCoursesStore();
 const studentEnrollmentsStore = useStudentEnrollmentsStore();
-const courseLinks = ref<{ title: string; path: string }[]>([]);
-const filter = ref("");
-
-const filteredCourseLinks = computed(() => {
-   const query = filter.value.trim().toLowerCase();
-   return courseLinks.value.filter((link) =>
-      link.title.toLowerCase().includes(query),
-   );
-});
 
 /* *** */
 
@@ -120,27 +70,54 @@ const tocLinks = computed<ContentTocLink[]>(() => [
    },
 ]);
 
+const navLinks = computed(() => {
+   const path = `/courses/${route.params.courseId}`;
+   return [
+      {
+         title: "Current course",
+         path,
+         children: [
+            { title: "Content", path, exact: true },
+            { title: "Announcements", path: `${path}/announcements` },
+            { title: "Roster", path: `${path}/roster` },
+            { title: "Forum", path: `${path}/forum` },
+         ],
+      },
+      { title: "Explore", path: "/user/courses", children: courseLinks.value },
+      {
+         title: "Go back",
+         path: "/user/dashboard",
+         children: [
+            { title: "Dashboard", path: "/user/dashboard" },
+            { title: "My courses", path: "/user/courses" },
+         ],
+      },
+   ].filter((group) => group.children.length > 0);
+});
+
 /* *** */
 
 onMounted(() => {
-   contentsStore.loadContents(courseId);
-
    if (user.role === "teacher") {
       teacherCoursesStore.loadCourses(user.id);
-      courseLinks.value = teacherCoursesStore.courses.map((course) => ({
-         title: course.name,
-         path: `/courses/${course.id}`,
-      }));
    } else {
       studentEnrollmentsStore.loadEnrollments(user.id);
-      courseLinks.value = studentEnrollmentsStore.enrollments
-         .filter((e) => e.status === "approved")
-         .map((enrollment) => ({
-            title: enrollment.courseName,
-            path: `/courses/${enrollment.courseId}`,
-         }));
    }
 });
 
-const courseName = computed(() => contentsStore.contents[0]?.courseName);
+const courseLinks = computed(() => {
+   if (user.role === "teacher") {
+      return teacherCoursesStore.courses.map((course) => ({
+         title: course.name,
+         path: `/courses/${course.id}`,
+      }));
+   }
+
+   return studentEnrollmentsStore.enrollments
+      .filter((enrollment) => enrollment.status === "approved")
+      .map((enrollment) => ({
+         title: enrollment.courseName,
+         path: `/courses/${enrollment.courseId}`,
+      }));
+});
 </script>
