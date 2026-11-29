@@ -4,7 +4,8 @@
          <template #default="{ open }">
             <div class="flex items-center gap-4 px-4 py-4 sm:px-6">
                <UButton
-                  :icon="open ? 'lucide:chevron-down' : 'lucide:chevron-right'"
+                  icon="lucide:chevron-right"
+                  :ui="{ leadingIcon: ['motion-safe:transition-transform', open && 'rotate-90'] }"
                   :aria-label="title"
                   class="rounded-full"
                   size="xl"

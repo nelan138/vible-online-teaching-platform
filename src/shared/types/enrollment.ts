@@ -1,6 +1,7 @@
 export type Enrollment = {
    studentId: string; // uuid
    studentName: string;
+   studentEmail: string;
 
    courseId: string; // uuid
    courseName: string;

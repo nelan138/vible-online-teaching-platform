@@ -1,3 +1,5 @@
+import type { File } from "./file";
+
 export type Content = {
    id: string; // uuid
    courseId: string; // uuid
@@ -5,4 +7,5 @@ export type Content = {
 
    name: string;
    description: string;
+   files: File[];
 };

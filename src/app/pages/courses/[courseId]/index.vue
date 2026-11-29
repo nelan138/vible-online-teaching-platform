@@ -40,7 +40,7 @@
                <UButton icon="lucide:ellipsis-vertical" />
             </template>
 
-            <p>Content Here!</p>
+            <VFile v-for="file in content.files" :key="file.id" :file="file" />
          </VContentCard>
       </template>
    </UPage>
@@ -78,8 +78,8 @@ const navLinks = computed(() => {
          path,
          children: [
             { title: "Content", path, exact: true },
+            { title: "Participants", path: `${path}/roster` },
             { title: "Announcements", path: `${path}/announcements` },
-            { title: "Roster", path: `${path}/roster` },
             { title: "Forum", path: `${path}/forum` },
          ],
       },

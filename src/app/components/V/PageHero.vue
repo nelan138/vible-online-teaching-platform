@@ -4,7 +4,7 @@
       alt=""
       width="1918"
       height="883"
-      class="page-hero block aspect-3/1 h-auto object-cover"
+      class="page-hero block aspect-3/1 h-auto object-cover z-10"
    />
 </template>
 
