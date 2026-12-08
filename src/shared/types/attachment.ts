@@ -1,4 +1,4 @@
-export type File = {
+export type Attachment = {
    id: string;
    storageKey: string;
    name: string;

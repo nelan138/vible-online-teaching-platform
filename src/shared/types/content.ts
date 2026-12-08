@@ -1,3 +1,5 @@
+import type { Attachment } from "./attachment";
+
 export type Content = {
    id: string; // uuid
    courseId: string; // uuid
@@ -5,5 +7,5 @@ export type Content = {
 
    name: string;
    description: string;
-   files: File[];
+   files: Attachment[];
 };
