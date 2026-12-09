@@ -1,13 +1,30 @@
-export const teacher: User = {
-   id: "1",
-   name: "Maya Chen",
-   email: "abc@gmail.com",
-   role: "teacher",
-};
+export const users: User[] = [
+   { id: "1", name: "Maya Chen", email: "abc@gmail.com", role: "teacher", bio: null, avatarUrl: null },
+   { id: "2", name: "Huang Cong", email: "xyz@gmail.com", role: "student", bio: null, avatarUrl: null },
+   { id: "3", name: "Linh Tran", email: "linh.tran@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "4", name: "Noah Patel", email: "noah.patel@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "5", name: "Mai Nguyen", email: "mai.nguyen@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "6", name: "Sara Park", email: "sara.park@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "7", name: "Minh Pham", email: "minh.pham@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "8", name: "Alex Le", email: "alex.le@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "9", name: "Nora Kim", email: "nora.kim@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "10", name: "An Vu", email: "an.vu@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "11", name: "Mia Lam", email: "mia.lam@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "15", name: "Iris Park", email: "iris.park@example.com", role: "teacher", bio: null, avatarUrl: null },
+   { id: "16", name: "Daniel Ho", email: "daniel.ho@example.com", role: "teacher", bio: null, avatarUrl: null },
+   { id: "17", name: "Eva Lin", email: "eva.lin@example.com", role: "teacher", bio: null, avatarUrl: null },
+   { id: "18", name: "Yuna Cho", email: "yuna.cho@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "19", name: "Ben Scott", email: "ben.scott@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "20", name: "Ivy Ngo", email: "ivy.ngo@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "21", name: "Tara Shah", email: "tara.shah@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "22", name: "Liam Vu", email: "liam.vu@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "23", name: "Leo Phan", email: "leo.phan@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "24", name: "Annie Do", email: "annie.do@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "25", name: "Sam Lee", email: "sam.lee@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "26", name: "Elena Roy", email: "elena.roy@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "27", name: "Kai Bui", email: "kai.bui@example.com", role: "student", bio: null, avatarUrl: null },
+   { id: "28", name: "Lena Dao", email: "lena.dao@example.com", role: "teacher", bio: null, avatarUrl: null },
+];
 
-export const student: User = {
-   id: "2",
-   name: "Huang Cong",
-   email: "xyz@gmail.com",
-   role: "student",
-};
+export const teacher = users.find(user => user.id === "1")!;
+export const student = users.find(user => user.id === "2")!;

@@ -65,8 +65,8 @@ export const courses: Course[] = [
    {
       id: "c7f1440a-dc33-4ab9-8b14-024355000002",
       name: "Project Planning",
-      teacherId: "16",
-      teacherName: "Daniel Ho",
+      teacherId: "28",
+      teacherName: "Lena Dao",
       description: "Plan and track a team project from kickoff to delivery."
    }
 ];
