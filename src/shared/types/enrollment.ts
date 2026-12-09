@@ -5,11 +5,12 @@ export type Enrollment = {
 
    courseId: string; // uuid
    courseName: string;
+   description: string;
 
    teacherId: string;
    teacherName: string;
 
-   name: string;
-   description: string;
-   status: "pending" | "approved" | "rejected";
-};
+} & (
+   | { status: "approved"; enrolledAt: string }
+   | { status: "pending" | "rejected"; enrolledAt: null }
+);
