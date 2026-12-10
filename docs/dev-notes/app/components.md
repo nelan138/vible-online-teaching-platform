@@ -1,4 +1,4 @@
-Vible’s components use the `V` prefix. The login and registration forms emit events for the page to handle. The course modals and card actions call their stores directly.
+Vible’s components use the `V` prefix. They handle presentation and local UI state. When a user action changes application data, the component must emit an event with the relevant data. The parent component or page handles the event and calls the store.
 
 # API
 
@@ -60,30 +60,30 @@ Vible’s components use the `V` prefix. The login and registration forms emit e
 
 ## VCardActions
 
-- **Props:** `kind: "content" | "assignment"` and the corresponding `item: Content | Assignment`.
+- **Props:** `kind: "content" | "assignment"`, `item: Content | Assignment`, `open: boolean`, `status: { saving: boolean, errorMessage: string }`.
 - **Slots:** Default
-- **Emits:** Default
+- **Emits:** `update:open` with a boolean, `update` with `{ name: string }` or `{ description: string }`, `removeAttachments` with file IDs, and `delete` with no payload.
 
 ## VAddCourseModal
 
-- **Props:** `teacherId: string`
+- **Props:** `status: { saving: boolean, errorMessage: string }`
 - **Slots:** Default
-- **Emits:** `close` with no payload.
+- **Emits:** `submit` with `{ name: string, description: string }`, or `close` with no payload.
 
 ## VRenameCourseModal
 
-- **Props:** `courseId: string`, `name: string`.
+- **Props:** `name: string`, `status: { saving: boolean, errorMessage: string }`.
 - **Slots:** Default
-- **Emits:** `close` with no payload.
+- **Emits:** `submit` with the new name, or `close` with no payload.
 
 ## VDeleteCoursesModal
 
-- **Props:** `courses: Array<{ id: string, name: string }>`
+- **Props:** `courses: Array<{ id: string, name: string }>`, `status: { saving: boolean, errorMessage: string }`.
 - **Slots:** Default
-- **Emits:** `close` with no payload.
+- **Emits:** `confirm` with the remaining course IDs, or `close` with no payload.
 
 ## VPostDiscussionModal
 
-- **Props:** `courseId: string`, `userId: string`.
+- **Props:** `status: { saving: boolean, errorMessage: string }`
 - **Slots:** Default
-- **Emits:** `close` with no payload.
+- **Emits:** `submit` with the discussion text, or `close` with no payload.

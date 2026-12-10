@@ -1,11 +1,11 @@
 <template>
-  <UModal title="Add course" :dismissible="!saving" :close="!saving">
+  <UModal title="Add course" :dismissible="!status.saving" :close="!status.saving">
     <template #body>
       <UForm
         :state="form"
         :validate="validate"
         class="space-y-4"
-        @submit="addCourse"
+        @submit="emit('submit', { name: form.name.trim(), description: form.description.trim() })"
       >
         <UFormField name="name" label="Course name" required>
           <UInput v-model="form.name" autofocus class="w-full" />
@@ -15,8 +15,8 @@
           <UTextarea v-model="form.description" class="w-full" />
         </UFormField>
 
-        <p v-if="errorMessage" role="alert" class="text-error">
-          {{ errorMessage }}
+        <p v-if="status.errorMessage" role="alert" class="text-error">
+          {{ status.errorMessage }}
         </p>
 
         <div class="flex justify-end gap-2">
@@ -24,11 +24,11 @@
             label="Cancel"
             color="neutral"
             variant="ghost"
-            :disabled="saving"
+            :disabled="status.saving"
             @click="emit('close')"
           />
 
-          <UButton type="submit" label="Create" :loading="saving" color="primary" variant="solid"/>
+          <UButton type="submit" label="Create" :loading="status.saving" color="primary" variant="solid"/>
         </div>
       </UForm>
     </template>
@@ -36,35 +36,18 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ teacherId: string }>();
-const emit = defineEmits<{ close: [] }>();
-const store = useTeacherCoursesStore();
+import type { DialogStatus } from "~/composables/useDialogSubmit";
+
+defineProps<{ status: DialogStatus }>();
+const emit = defineEmits<{
+  submit: [course: { name: string; description: string }];
+  close: [];
+}>();
 const form = reactive({ name: "", description: "" });
-const saving = ref(false);
-const errorMessage = ref("");
 
 function validate() {
   return form.name.trim()
     ? []
     : [{ name: "name", message: "Enter a course name." }];
-}
-
-async function addCourse() {
-  if (saving.value) return;
-  saving.value = true;
-  errorMessage.value = "";
-  try {
-    await store.add({
-      teacherId: props.teacherId,
-      name: form.name.trim(),
-      description: form.description.trim(),
-    });
-    emit("close");
-  } catch (error) {
-    errorMessage.value =
-      error instanceof Error ? error.message : "Could not create the course.";
-  } finally {
-    saving.value = false;
-  }
 }
 </script>

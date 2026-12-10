@@ -108,6 +108,7 @@
 </template>
 
 <script setup lang="ts">
+import { useDialogSubmit } from "~/composables/useDialogSubmit";
 import type { BadgeProps } from "@nuxt/ui"; // for CourseCard status badge
 import VAddCourseModal from "~/components/V/AddCourseModal.vue";
 import VDeleteCoursesModal from "~/components/V/DeleteCoursesModal.vue";
@@ -161,10 +162,16 @@ function pickCourse(card: Card) {
   select(card.key);
   if (mode.value === "single") {
     const modal = overlay.create(VRenameCourseModal, { destroyOnClose: true });
-    void showDialog(
-      modal.open({ courseId: card.key, name: card.title }).result,
-      modal.close,
-    );
+    const { status, submit } = useDialogSubmit("Could not rename the course.");
+    const dialog = modal.open({
+      name: card.title,
+      status,
+      async onSubmit(name) {
+        const saved = await submit(() => teacherCoursesStore.update(card.key, { name }));
+        if (saved && closeDialog === modal.close) modal.close();
+      },
+    });
+    void showDialog(dialog.result, modal.close);
   }
 }
 
@@ -174,15 +181,37 @@ function openDeleteCourses() {
     selectedIds.value.has(course.id),
   );
   const modal = overlay.create(VDeleteCoursesModal, { destroyOnClose: true });
-  void showDialog(modal.open({ courses }).result, modal.close);
+  const { status, submit } = useDialogSubmit("Could not delete the remaining courses.");
+  const remaining = reactive([...courses]);
+  const dialog = modal.open({
+    courses: remaining,
+    status,
+    async onConfirm(courseIds) {
+      const deleted = await submit(async () => {
+        for (const id of courseIds) {
+          await teacherCoursesStore.delete(id);
+          remaining.shift();
+        }
+      });
+      if (deleted && closeDialog === modal.close) modal.close();
+    },
+  });
+  void showDialog(dialog.result, modal.close);
 }
 
 /* *** */
 
 function openAddCourse() {
-  overlay
-    .create(VAddCourseModal, { destroyOnClose: true })
-    .open({ teacherId: user.id });
+  const modal = overlay.create(VAddCourseModal, { destroyOnClose: true });
+  const { status, submit } = useDialogSubmit("Could not create the course.");
+  modal.open({
+    status,
+    async onSubmit(course) {
+      if (await submit(() => teacherCoursesStore.add({ ...course, teacherId: user.id }))) {
+        modal.close();
+      }
+    },
+  });
 }
 
 type Card = {

@@ -64,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import { useDialogSubmit } from "~/composables/useDialogSubmit";
 import VPostDiscussionModal from "~/components/V/PostDiscussionModal.vue";
 
 definePageMeta({ middleware: "authenticate-user" });
@@ -75,6 +76,7 @@ const assignmentsStore = useCourseAssignmentsStore();
 
 const detailsStore = useCourseDetailsStore();
 const studentEnrollmentsStore = useStudentEnrollmentsStore();
+const discussion = useCourseDiscussionStore();
 const menuOpen = ref(false);
 const overlay = useOverlay();
 
@@ -82,8 +84,17 @@ function openPostDiscussion() {
    const course = detailsStore.course;
    if (!course || course.teacherId !== user.id) return;
    menuOpen.value = false;
-   overlay.create(VPostDiscussionModal, { destroyOnClose: true })
-      .open({ courseId: course.id, userId: user.id });
+   const modal = overlay.create(VPostDiscussionModal, { destroyOnClose: true });
+   const { status, submit } = useDialogSubmit("Could not post the discussion.");
+   modal.open({
+      status,
+      async onSubmit(body) {
+         const posted = await submit(() => discussion.add({
+            courseId: course.id, userId: user.id, parentPostId: null, body,
+         }));
+         if (posted) modal.close();
+      },
+   });
 }
 
 const composerLink = computed(() => ({

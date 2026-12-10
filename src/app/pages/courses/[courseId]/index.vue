@@ -40,6 +40,12 @@
             v-if="detailsStore.course?.teacherId === user.id"
             kind="content"
             :item="content"
+            :status="cardStatus"
+            :open="activeCard === 'content:' + content.id"
+            @update:open="setCardOpen('content:' + content.id, $event)"
+            @update="changes => saveCard(() => contentsStore.update(content.id, changes))"
+            @remove-attachments="ids => saveCard(() => contentsStore.removeAttachments(content.id, ids))"
+            @delete="saveCard(() => contentsStore.delete(content.id))"
           />
         </template>
 
@@ -80,6 +86,12 @@
               v-if="detailsStore.course?.teacherId === user.id"
               kind="assignment"
               :item="assignment"
+              :status="cardStatus"
+              :open="activeCard === 'assignment:' + assignment.id"
+              @update:open="setCardOpen('assignment:' + assignment.id, $event)"
+              @update="changes => saveCard(() => assignmentsStore.update(assignment.id, changes))"
+              @remove-attachments="ids => saveCard(() => assignmentsStore.removeAttachments(assignment.id, ids))"
+              @delete="saveCard(() => assignmentsStore.delete(assignment.id))"
             />
           </template>
         </template>
@@ -129,6 +141,7 @@
 </template>
 
 <script setup lang="ts">
+import { useDialogSubmit } from "~/composables/useDialogSubmit";
 import type { ContentTocLink } from "@nuxt/ui";
 const detailsStore = useCourseDetailsStore();
 const courseName = computed(() => detailsStore.course?.name);
@@ -139,6 +152,21 @@ const teacherCoursesStore = useTeacherCoursesStore();
 const studentEnrollmentsStore = useStudentEnrollmentsStore();
 const assignmentsStore = useCourseAssignmentsStore();
 const studentSubmissionStore = useStudentSubmissionStore();
+const activeCard = ref<string | null>(null);
+const { status: cardStatus, submit: submitCard } = useDialogSubmit("Could not save the change.");
+
+function setCardOpen(key: string, open: boolean) {
+  if (cardStatus.saving) return;
+  if (open || activeCard.value === key) {
+    activeCard.value = open ? key : null;
+    cardStatus.errorMessage = "";
+  }
+}
+
+async function saveCard(save: () => Promise<unknown>) {
+  if (await submitCard(save)) activeCard.value = null;
+}
+
 const deadline = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeStyle: "short",
