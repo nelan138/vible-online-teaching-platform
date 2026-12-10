@@ -26,10 +26,10 @@
 
          <UButton
             v-if="detailsStore.course?.teacherId === user.id"
-            icon="lucide:megaphone"
-            label="Post announcement"
+            icon="lucide:message-square-plus"
+            label="Post discussion"
             variant="solid"
-            @click="openAnnouncement"
+            @click="openPostDiscussion"
          />
 
          <UButton
@@ -64,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-import VPostAnnouncementModal from "~/components/V/PostAnnouncementModal.vue";
+import VPostDiscussionModal from "~/components/V/PostDiscussionModal.vue";
 
 definePageMeta({ middleware: "authenticate-user" });
 
@@ -78,11 +78,11 @@ const studentEnrollmentsStore = useStudentEnrollmentsStore();
 const menuOpen = ref(false);
 const overlay = useOverlay();
 
-function openAnnouncement() {
+function openPostDiscussion() {
    const course = detailsStore.course;
    if (!course || course.teacherId !== user.id) return;
    menuOpen.value = false;
-   overlay.create(VPostAnnouncementModal, { destroyOnClose: true })
+   overlay.create(VPostDiscussionModal, { destroyOnClose: true })
       .open({ courseId: course.id, userId: user.id });
 }
 

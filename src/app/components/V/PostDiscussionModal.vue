@@ -1,8 +1,8 @@
 <template>
-  <UModal title="Post announcement" :dismissible="!saving" :close="!saving">
+  <UModal title="Post discussion" :dismissible="!saving" :close="!saving">
     <template #body>
       <form class="space-y-4" @submit.prevent="publish">
-        <UFormField label="Announcement" required>
+        <UFormField label="Discussion" required>
           <UTextarea v-model="body" autofocus autoresize required :rows="4" class="w-full" />
         </UFormField>
 
@@ -35,7 +35,7 @@ async function publish() {
     await discussion.add({ courseId: props.courseId, userId: props.userId, parentPostId: null, body: message });
     emit("close");
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : "Could not post the announcement.";
+    errorMessage.value = error instanceof Error ? error.message : "Could not post the discussion.";
   } finally {
     saving.value = false;
   }

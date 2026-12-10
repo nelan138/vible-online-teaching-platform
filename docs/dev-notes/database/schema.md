@@ -52,4 +52,3 @@ Each FK is required unless marked optional. Parentheses denote a composite key.
 - **Submissions.** Require a unique `(assignmentId, studentId)` pair. Only an approved student in the assignment’s course may submit. A submission is late when `submittedAt > dueDate`. After the deadline, allow submission or removal only when `allowLate` is true.
 - **Grading.** Leave `score`, `feedback`, and `gradedAt` empty for new submissions. Only the assignment’s course teacher may grade them.
 - **Discussion.** The course teacher and approved students may post. A top-level post has an empty `parentPostId`. A reply must reference a post in the same course.
-- Teacher may use Discussion for Announcement (no need for announcement table)
