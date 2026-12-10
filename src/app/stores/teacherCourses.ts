@@ -5,7 +5,23 @@ import { discussionPosts } from "~/data/temp/discussionPosts";
 import { enrollments } from "~/data/temp/enrollments";
 import { submissions } from "~/data/temp/submissions";
 import { users } from "~/data/temp/user";
-import { byId, removeWhere, replace } from "./internal/helpers";
+
+function byId<T extends { id: string }>(rows: T[], id: string): T {
+   const row = rows.find(item => item.id === id);
+   if (!row) throw new Error(`Record not found: ${id}`);
+   return row;
+}
+
+function replace<T extends { id: string }>(rows: T[], row: T) {
+   const index = rows.findIndex(item => item.id === row.id);
+   if (index !== -1) rows[index] = row;
+}
+
+function removeWhere<T>(rows: T[], matches: (row: T) => boolean) {
+   for (let i = rows.length - 1; i >= 0; i--) {
+      if (matches(rows[i]!)) rows.splice(i, 1);
+   }
+}
 
 type NewCourse = Omit<Course, "id" | "teacherName" | "inviteCode">;
 

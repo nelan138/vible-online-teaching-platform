@@ -60,7 +60,6 @@ function setItemDelays(container: unknown) {
    }
 
    .menu-actions > :deep(*) {
-      transform-origin: right bottom;
       animation: action-enter var(--action-duration) ease-out var(--enter-delay, 0ms) backwards;
    }
 
@@ -72,7 +71,7 @@ function setItemDelays(container: unknown) {
 @keyframes action-exit {
    to {
       opacity: 0;
-      transform: translate(0.875rem, 0.375rem) scale(0.94);
+      transform: translateY(0.75rem);
    }
 }
 
@@ -83,7 +82,7 @@ function setItemDelays(container: unknown) {
 @keyframes action-enter {
    from {
       opacity: 0;
-      transform: translate(0.875rem, 0.375rem) scale(0.94);
+      transform: translateY(0.75rem);
    }
    to {
       opacity: 1;

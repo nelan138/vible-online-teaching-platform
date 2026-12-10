@@ -12,6 +12,10 @@
       <template #title>
          <NuxtLink :to="to" class="text-link">{{ title }}</NuxtLink>
       </template>
+
+      <template v-if="$slots.footer" #footer>
+         <slot name="footer" />
+      </template>
    </UBlogPost>
 </template>
 

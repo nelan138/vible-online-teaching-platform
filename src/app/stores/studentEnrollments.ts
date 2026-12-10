@@ -1,7 +1,12 @@
 import { courses } from "~/data/temp/courses";
 import { enrollments } from "~/data/temp/enrollments";
 import { users } from "~/data/temp/user";
-import { byId } from "./internal/helpers";
+
+function byId<T extends { id: string }>(rows: T[], id: string): T {
+   const row = rows.find(item => item.id === id);
+   if (!row) throw new Error(`Record not found: ${id}`);
+   return row;
+}
 
 const useStudentEnrollmentsStore = defineStore("student-enrollments", {
    state: () => ({ studentId: null as string | null, enrollments: [] as Enrollment[] }),

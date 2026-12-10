@@ -1,6 +1,6 @@
 <template>
    <div>
-      <VDropdownMenu>
+      <VDropdownMenu v-model:open="menuOpen">
          <UButton
             icon="lucide:user-round-plus"
             label="Invite other students"
@@ -25,10 +25,20 @@
          />
 
          <UButton
-            v-if="user.role === 'teacher'"
+            v-if="detailsStore.course?.teacherId === user.id"
             icon="lucide:megaphone"
             label="Post announcement"
             variant="solid"
+            @click="openAnnouncement"
+         />
+
+         <UButton
+            v-if="user.role === 'student' && route.path === composerLink.path && studentEnrollmentsStore.enrollments.some(row => row.courseId === route.params.courseId && row.status === 'approved')"
+            icon="lucide:pen-line"
+            label="Create post"
+            variant="solid"
+            :to="composerLink"
+            @click="menuOpen = false"
          />
 
          <UButton
@@ -54,19 +64,42 @@
 </template>
 
 <script setup lang="ts">
+import VPostAnnouncementModal from "~/components/V/PostAnnouncementModal.vue";
+
 definePageMeta({ middleware: "authenticate-user" });
 
 const route = useRoute();
 const user = route.meta.user;
 const contentsStore = useCourseContentsStore();
+const assignmentsStore = useCourseAssignmentsStore();
 
-/* *** */
+const detailsStore = useCourseDetailsStore();
+const studentEnrollmentsStore = useStudentEnrollmentsStore();
+const menuOpen = ref(false);
+const overlay = useOverlay();
 
-/* *** */
+function openAnnouncement() {
+   const course = detailsStore.course;
+   if (!course || course.teacherId !== user.id) return;
+   menuOpen.value = false;
+   overlay.create(VPostAnnouncementModal, { destroyOnClose: true })
+      .open({ courseId: course.id, userId: user.id });
+}
+
+const composerLink = computed(() => ({
+   path: `/courses/${route.params.courseId}/forum`,
+   query: { compose: "post" },
+}));
 
 watch(
    () => route.params.courseId,
-   (id) => contentsStore.loadContents(id as string),
+   (id) => {
+      if (typeof id === "string") {
+         detailsStore.load(id);
+         contentsStore.load(id);
+         assignmentsStore.load(id);
+      }
+   },
    { immediate: true },
 );
 </script>

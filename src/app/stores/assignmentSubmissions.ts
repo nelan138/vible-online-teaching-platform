@@ -1,5 +1,15 @@
 import { submissions } from "~/data/temp/submissions";
-import { byId, replace } from "./internal/helpers";
+
+function byId<T extends { id: string }>(rows: T[], id: string): T {
+   const row = rows.find(item => item.id === id);
+   if (!row) throw new Error(`Record not found: ${id}`);
+   return row;
+}
+
+function replace<T extends { id: string }>(rows: T[], row: T) {
+   const index = rows.findIndex(item => item.id === row.id);
+   if (index !== -1) rows[index] = row;
+}
 
 type Grade = { score: number; feedback: Submission["feedback"] };
 

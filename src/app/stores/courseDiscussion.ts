@@ -1,7 +1,25 @@
 import { courses } from "~/data/temp/courses";
 import { discussionPosts } from "~/data/temp/discussionPosts";
 import { users } from "~/data/temp/user";
-import { byId, removeWhere, isApproved } from "./internal/helpers";
+import { enrollments } from "~/data/temp/enrollments";
+
+function byId<T extends { id: string }>(rows: T[], id: string): T {
+   const row = rows.find(item => item.id === id);
+   if (!row) throw new Error(`Record not found: ${id}`);
+   return row;
+}
+
+function removeWhere<T>(rows: T[], matches: (row: T) => boolean) {
+   for (let i = rows.length - 1; i >= 0; i--) {
+      if (matches(rows[i]!)) rows.splice(i, 1);
+   }
+}
+
+function isApproved(courseId: string, studentId: string) {
+   return enrollments.some(row =>
+      row.courseId === courseId && row.studentId === studentId && row.status === "approved",
+   );
+}
 
 type NewPost = Omit<DiscussionPost, "id" | "userName" | "postedAt">;
 
