@@ -1,7 +1,5 @@
 <template>
   <UPage>
-    <UPageHeader :title="courseName" />
-
     <template #left>
       <UPageAside>
         <UContentNavigation
@@ -38,7 +36,11 @@
         <template v-if="user.role === 'teacher'" #header-actions>
           <UButton icon="lucide:file-plus" label="Attach file(s)" />
 
-          <UButton icon="lucide:ellipsis-vertical" />
+          <VCardActions
+            v-if="detailsStore.course?.teacherId === user.id"
+            kind="content"
+            :item="content"
+          />
         </template>
 
         <VFile v-for="file in content.files" :key="file.id" :file="file" />
@@ -65,11 +67,20 @@
           />
 
           <template v-if="user.role === 'teacher'">
-            <UButton icon="lucide:eye" label="See submissions" />
+            <UButton
+              v-if="detailsStore.course?.teacherId === user.id"
+              icon="lucide:eye"
+              label="See submissions"
+              :to="`/courses/${assignment.courseId}/assignments/${assignment.id}/submissions`"
+            />
 
             <UButton icon="lucide:file-plus" label="Attach file(s)" />
 
-            <UButton icon="lucide:ellipsis-vertical" />
+            <VCardActions
+              v-if="detailsStore.course?.teacherId === user.id"
+              kind="assignment"
+              :item="assignment"
+            />
           </template>
         </template>
 

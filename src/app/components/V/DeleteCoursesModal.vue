@@ -10,13 +10,17 @@
       <ul class="divide-y divide-default rounded-lg border border-default">
         <li v-for="course in remaining" :key="course.id" class="flex items-start gap-3 px-3 py-2.5">
           <UIcon name="i-lucide-book-open" aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-muted" />
+
           <span class="min-w-0 text-sm font-medium wrap-anywhere text-highlighted">{{ course.name }}</span>
         </li>
       </ul>
+
       <p v-if="errorMessage" role="alert" class="mt-4 text-sm text-error">{{ errorMessage }}</p>
     </template>
+
     <template #footer>
       <UButton label="Cancel" color="neutral" variant="ghost" autofocus :disabled="deleting" @click="emit('close')" />
+
       <UButton :label="`Delete (${remaining.length})`" color="error" variant="solid" :loading="deleting" @click="confirmDelete" />
     </template>
   </UModal>

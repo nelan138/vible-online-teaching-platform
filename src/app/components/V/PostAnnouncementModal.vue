@@ -5,9 +5,12 @@
         <UFormField label="Announcement" required>
           <UTextarea v-model="body" autofocus autoresize required :rows="4" class="w-full" />
         </UFormField>
+
         <p v-if="errorMessage" role="alert" class="text-sm text-error">{{ errorMessage }}</p>
+
         <div class="flex justify-end gap-2">
           <UButton label="Cancel" :disabled="saving" @click="emit('close')" />
+
           <UButton type="submit" label="Post" color="primary" variant="solid" :disabled="!body.trim()" :loading="saving" />
         </div>
       </form>

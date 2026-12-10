@@ -16,8 +16,6 @@
       <UPageAside />
     </template>
 
-    <UPageHeader title="Forum" />
-
     <div class="w-full">
       <template v-if="canParticipate">
         <form
@@ -35,6 +33,7 @@
               class="w-full"
             />
           </UFormField>
+
           <p
             v-if="error && error.parentId === null"
             role="alert"
@@ -42,12 +41,14 @@
           >
             {{ error.message }}
           </p>
+
           <div class="flex justify-end gap-2">
             <UButton
               label="Cancel"
               :disabled="saving"
               @click="closeComposer"
             />
+
             <UButton
               type="submit"
               label="Post"
@@ -61,6 +62,7 @@
         <p v-if="!threads.length" class="py-8 text-muted">
           No discussions yet.
         </p>
+
         <div class="divide-y divide-default">
           <article v-for="thread in threads" :key="thread.id" class="py-4">
             <header
@@ -69,18 +71,22 @@
               <span class="font-semibold text-toned">{{
                 thread.userName
               }}</span>
+
               <span aria-hidden="true">·</span>
+
               <time
                 :datetime="thread.postedAt"
                 :title="formatDate(thread.postedAt)"
                 >{{ shortDate.format(new Date(thread.postedAt)) }}</time
               >
             </header>
+
             <p
               class="my-2 whitespace-pre-wrap wrap-anywhere text-lg font-medium leading-snug text-highlighted"
             >
               {{ thread.body }}
             </p>
+
             <UButton
               :label="`${thread.replies.length} ${thread.replies.length === 1 ? 'comment' : 'comments'}`"
               icon="i-lucide-message-circle"
@@ -102,16 +108,19 @@
                   <span class="text-sm font-semibold text-highlighted">{{
                     reply.userName
                   }}</span>
+
                   <time :datetime="reply.postedAt" class="text-xs text-muted">{{
                     formatDate(reply.postedAt)
                   }}</time>
                 </div>
+
                 <p
                   class="mt-1 whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed"
                 >
                   {{ reply.body }}
                 </p>
               </div>
+
               <form class="space-y-2" @submit.prevent="publish(thread.id)">
                 <UFormField label="Add a comment">
                   <UTextarea
@@ -122,6 +131,7 @@
                     :rows="2"
                   />
                 </UFormField>
+
                 <p
                   v-if="error?.parentId === thread.id"
                   role="alert"
@@ -129,6 +139,7 @@
                 >
                   {{ error.message }}
                 </p>
+
                 <UButton
                   type="submit"
                   label="Comment"
@@ -141,6 +152,7 @@
           </article>
         </div>
       </template>
+
       <p v-else class="py-6 text-muted">
         This forum is available to the course teacher and approved students.
       </p>

@@ -10,11 +10,14 @@
         <UFormField name="name" label="Course name" required>
           <UInput v-model="form.name" size="lg" autofocus class="w-full" />
         </UFormField>
+
         <p v-if="errorMessage" role="alert" class="text-sm text-error">{{ errorMessage }}</p>
       </UForm>
     </template>
+
     <template #footer>
       <UButton label="Cancel" color="neutral" variant="ghost" :disabled="saving" @click="emit('close')" />
+
       <UButton type="submit" :form="formId" label="Save" color="primary" variant="solid" :loading="saving" />
     </template>
   </UModal>

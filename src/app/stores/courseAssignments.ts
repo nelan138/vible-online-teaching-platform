@@ -30,7 +30,7 @@ function attachment(file: Upload): Attachment {
 }
 
 type NewAssignment = Omit<Assignment, "id" | "courseName" | "createdAt" | "files"> & { files: Upload[] };
-type AssignmentChanges = Partial<Omit<NewAssignment, "courseId" | "files">>;
+type AssignmentChanges = Partial<Pick<Assignment, "name" | "description" | "dueDate" | "allowLate" | "files">>;
 
 function checkDueDate(dueDate: string) {
    if (!Number.isFinite(Date.parse(dueDate))) throw new Error("A valid due date is required.");
@@ -62,6 +62,11 @@ const useCourseAssignmentsStore = defineStore("course-assignments", {
          replace(assignments, assignment);
          replace(this.assignments, assignment);
          return assignment;
+      },
+
+      async removeAttachments(id: string, fileIds: string[]) {
+         const { files } = byId(assignments, id);
+         await this.update(id, { files: files.filter(file => !fileIds.includes(file.id)) });
       },
 
       async delete(id: string) {

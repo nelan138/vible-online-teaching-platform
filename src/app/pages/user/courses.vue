@@ -18,7 +18,7 @@
           variant="ghost"
           @click="finishPicking"
         />
-        
+
         <UButton
           v-if="mode === 'multiple'"
           :label="`Delete selected (${selectedIds.size})`"

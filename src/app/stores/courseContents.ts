@@ -44,6 +44,18 @@ const useCourseContentsStore = defineStore("course-contents", {
          return content;
       },
 
+      async update(id: string, changes: Partial<Pick<Content, "name" | "description" | "files">>) {
+         const content = byId(contents, id);
+         const visible = this.contents.find(row => row.id === id);
+         if (visible) Object.assign(visible, changes);
+         Object.assign(content, changes);
+      },
+
+      async removeAttachments(id: string, fileIds: string[]) {
+         const { files } = byId(contents, id);
+         await this.update(id, { files: files.filter(file => !fileIds.includes(file.id)) });
+      },
+
       async delete(id: string) {
          byId(contents, id);
          removeWhere(contents, row => row.id === id);

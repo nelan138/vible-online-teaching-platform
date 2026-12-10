@@ -16,8 +16,6 @@
       <UPageAside />
     </template>
 
-    <UPageHeader title="Roster" />
-
     <UTable :data="store.enrollments" :columns="columns">
       <template #actions-cell="{ row }">
         <UDropdownMenu
