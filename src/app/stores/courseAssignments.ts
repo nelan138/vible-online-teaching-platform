@@ -1,4 +1,7 @@
-import { attachment, byId, fixtures, replace, type Upload } from "./internal/fixtures";
+import { assignments } from "~/data/temp/assignments";
+import { courses } from "~/data/temp/courses";
+import { submissions } from "~/data/temp/submissions";
+import { attachment, removeWhere, byId, replace, type Upload } from "./internal/helpers";
 
 type NewAssignment = Omit<Assignment, "id" | "courseName" | "createdAt" | "files"> & { files: Upload[] };
 type AssignmentChanges = Partial<Omit<NewAssignment, "courseId" | "files">>;
@@ -12,36 +15,33 @@ const useCourseAssignmentsStore = defineStore("course-assignments", {
    actions: {
       async load(courseId: string) {
          this.courseId = courseId;
-         this.assignments = fixtures().assignments.filter(row => row.courseId === courseId);
+         this.assignments = assignments.filter(row => row.courseId === courseId);
       },
 
       async add(params: NewAssignment) {
-         const db = fixtures();
-         const course = byId(db.courses, params.courseId);
+         const course = byId(courses, params.courseId);
          checkDueDate(params.dueDate);
          const assignment: Assignment = {
             ...params, id: crypto.randomUUID(), courseName: course.name,
             createdAt: new Date().toISOString(), files: params.files.map(attachment),
          };
-         db.assignments.push(assignment);
+         assignments.push(assignment);
          if (this.courseId === course.id) this.assignments.push(assignment);
          return assignment;
       },
 
       async update(id: string, params: AssignmentChanges) {
-         const db = fixtures();
-         const assignment = { ...byId(db.assignments, id), ...params };
+         const assignment = { ...byId(assignments, id), ...params };
          checkDueDate(assignment.dueDate);
-         db.assignments = replace(db.assignments, assignment);
-         this.assignments = replace(this.assignments, assignment);
+         replace(assignments, assignment);
+         replace(this.assignments, assignment);
          return assignment;
       },
 
       async delete(id: string) {
-         const db = fixtures();
-         byId(db.assignments, id);
-         db.submissions = db.submissions.filter(row => row.assignmentId !== id);
-         db.assignments = db.assignments.filter(row => row.id !== id);
+         byId(assignments, id);
+         removeWhere(submissions, row => row.assignmentId === id);
+         removeWhere(assignments, row => row.id === id);
          this.assignments = this.assignments.filter(row => row.id !== id);
       },
    },

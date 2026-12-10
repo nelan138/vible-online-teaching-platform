@@ -1,20 +1,22 @@
-import { byId, fixtures } from "./internal/fixtures";
+import { courses } from "~/data/temp/courses";
+import { enrollments } from "~/data/temp/enrollments";
+import { users } from "~/data/temp/user";
+import { byId } from "./internal/helpers";
 
 const useStudentEnrollmentsStore = defineStore("student-enrollments", {
    state: () => ({ studentId: null as string | null, enrollments: [] as Enrollment[] }),
    actions: {
       async load(studentId: string) {
          this.studentId = studentId;
-         this.enrollments = fixtures().enrollments.filter(row => row.studentId === studentId);
+         this.enrollments = enrollments.filter(row => row.studentId === studentId);
       },
 
       async add(studentId: string, inviteCode: string) {
-         const db = fixtures();
-         const student = byId(db.users, studentId);
+         const student = byId(users, studentId);
          if (student.role !== "student") throw new Error("Only students can request enrollment.");
-         const course = db.courses.find(row => row.inviteCode === inviteCode);
+         const course = courses.find(row => row.inviteCode === inviteCode);
          if (!course) throw new Error("Unknown invite code.");
-         if (db.enrollments.some(row => row.courseId === course.id && row.studentId === studentId)) {
+         if (enrollments.some(row => row.courseId === course.id && row.studentId === studentId)) {
             throw new Error("An enrollment already exists for this course and student.");
          }
          const enrollment: Enrollment = {
@@ -23,7 +25,7 @@ const useStudentEnrollmentsStore = defineStore("student-enrollments", {
             studentId, studentName: student.name, studentEmail: student.email,
             status: "pending", enrolledAt: null,
          };
-         db.enrollments.push(enrollment);
+         enrollments.push(enrollment);
          if (this.studentId === studentId) this.enrollments.push(enrollment);
          return enrollment;
       },

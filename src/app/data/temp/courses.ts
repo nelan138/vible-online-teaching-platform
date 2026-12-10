@@ -69,4 +69,4 @@ export const courses: Course[] = [
       teacherName: "Lena Dao",
       description: "Plan and track a team project from kickoff to delivery."
    }
-];
+].map(course => ({ ...course, inviteCode: course.id }));

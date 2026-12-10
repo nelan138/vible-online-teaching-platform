@@ -1,17 +1,17 @@
 import type { Notification } from "#shared/types/notification";
-import { byId, fixtures } from "./internal/fixtures";
+import { notifications } from "~/data/temp/notifications";
+import { byId, removeWhere } from "./internal/helpers";
 
 const useUserNotificationsStore = defineStore("user-notifications", {
    state: () => ({ notifications: [] as Notification[] }),
    actions: {
       async load(recipientId: string) {
-         this.notifications = fixtures().notifications.filter(row => row.recipientId === recipientId);
+         this.notifications = notifications.filter(row => row.recipientId === recipientId);
       },
 
       async delete(id: string) {
-         const db = fixtures();
-         byId(db.notifications, id);
-         db.notifications = db.notifications.filter(row => row.id !== id);
+         byId(notifications, id);
+         removeWhere(notifications, row => row.id === id);
          this.notifications = this.notifications.filter(row => row.id !== id);
       },
    },

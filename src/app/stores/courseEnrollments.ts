@@ -1,4 +1,4 @@
-import { fixtures } from "./internal/fixtures";
+import { enrollments } from "~/data/temp/enrollments";
 
 function getIndex(rows: Enrollment[], courseId: string, studentId: string) {
    const index = rows.findIndex(row => row.courseId === courseId && row.studentId === studentId);
@@ -7,14 +7,13 @@ function getIndex(rows: Enrollment[], courseId: string, studentId: string) {
 }
 
 function review(courseId: string, studentId: string, status: "approved" | "rejected") {
-   const rows = fixtures().enrollments;
-   const index = getIndex(rows, courseId, studentId);
-   const current = rows[index]!;
+   const index = getIndex(enrollments, courseId, studentId);
+   const current = enrollments[index]!;
    if (current.status !== "pending") throw new Error("Only pending requests can be reviewed.");
    const result: Enrollment = status === "approved"
       ? { ...current, status, enrolledAt: new Date().toISOString() }
       : { ...current, status, enrolledAt: null };
-   rows[index] = result;
+   enrollments[index] = result;
    return result;
 }
 
@@ -23,7 +22,7 @@ const useCourseEnrollmentsStore = defineStore("course-enrollments", {
    actions: {
       async load(courseId: string) {
          this.courseId = courseId;
-         this.enrollments = fixtures().enrollments.filter(row => row.courseId === courseId);
+         this.enrollments = enrollments.filter(row => row.courseId === courseId);
       },
 
       async approve(courseId: string, studentId: string) {
@@ -39,8 +38,7 @@ const useCourseEnrollmentsStore = defineStore("course-enrollments", {
       },
 
       async delete(courseId: string, studentId: string) {
-         const rows = fixtures().enrollments;
-         rows.splice(getIndex(rows, courseId, studentId), 1);
+         enrollments.splice(getIndex(enrollments, courseId, studentId), 1);
          if (this.courseId === courseId) this.enrollments = this.enrollments.filter(row => row.studentId !== studentId);
       },
    },
