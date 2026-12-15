@@ -1,0 +1,23 @@
+{
+  "name": "@vible/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "lint": "eslint .",
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt prepare && nuxt typecheck"
+  },
+  "dependencies": {
+    "@vible/db": "workspace:*",
+    "@vible/shared": "workspace:*",
+    "nuxt": "^4.7.0"
+  },
+  "devDependencies": {
+    "@vible/config": "workspace:*",
+    "eslint": "^9.22.0",
+    "typescript": "^5.8.3",
+    "vue-tsc": "^2.2.8"
+  }
+}

@@ -4,7 +4,11 @@
 .nuxt
 .nitro
 .cache
+.turbo
 dist
+
+# Local Cloudflare / Wrangler secrets
+.dev.vars
 
 # Node dependencies
 node_modules
