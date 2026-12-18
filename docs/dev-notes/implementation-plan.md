@@ -6,35 +6,14 @@ Establish a single, contradiction-free specification across `docs/` and align th
 
 ---
 
-## Phase 1 — Reconcile Internal Documentation Conflicts (Docs as Source of Truth)
+## Phase 1 — Reconcile Internal Documentation Conflicts (SKIPPED)
 
-Before writing implementation code, resolve contradictions inside `docs/` so every developer reads one consistent contract.
+Out of scope for now. Do not edit or rely on:
 
-### 1.1 Define Document Precedence
+- `docs/dev-notes/**` (`schema.md`, `api.md`, `components.md`, `stores.md`, `data.md`).
+- The design diagrams in `docs/design/` (`system_context_diagram.png`, `container_diagram.png`, `component_diagram.png`, `erd.jpg`, `screen_flow_diagram.png`). They are not updated to match `ADR-003` for now.
 
-Establish an explicit authority hierarchy across `docs/`:
-
-1. **Requirements & Business Rules**: [`docs/requirements/srs.md`](../requirements/srs.md) and [`docs/requirements/vision.md`](../requirements/vision.md) govern *what* the system must do.
-2. **Architecture Decisions**: [`ADR-001`](../design/adr/ADR-001-nuxt-fullstack-edge-runtime.md) through [`ADR-005`](../design/adr/ADR-005-monorepo-pnpm-workspaces.md) govern *how* runtime, database, authentication, object storage, and repository layout work (superseding earlier draft diagrams where they differ).
-3. **Implementation Contracts**: [`schema.md`](database/schema.md), [`api.md`](database/api.md), [`components.md`](app/components.md), and [`stores.md`](app/stores.md) govern exact tables, endpoints, DTOs, and UI contracts.
-
-### 1.2 Resolve Specific Doc-to-Doc Mismatches
-
-1. **Auth & OAuth (`ADR-003` vs diagrams & `components.md`)**
-   - Mark earlier references to Neon Auth / Google OAuth in [`system_context_diagram.png`](../design/system_context_diagram.png), [`container_diagram.png`](../design/container_diagram.png), [`component_diagram.png`](../design/component_diagram.png), and [`erd.jpg`](../design/erd.jpg) as superseded by [`ADR-003`](../design/adr/ADR-003-jwt-httponly-cookie-auth.md) (`HS256` JWT in `SameSite=Lax` `HttpOnly` cookies + rotating opaque refresh tokens in PostgreSQL).
-   - Decide whether Google OAuth (`googleSignIn` / `googleSignUp` emits in [`components.md`](app/components.md) and `/account/select-role` in [`screen_flow_diagram.png`](../design/screen_flow_diagram.png)) is deferred/removed or kept as an optional provider issuing `ADR-003` cookies. *(Recommended default: defer/remove Google OAuth to match `ADR-003` and `FR-01A`/`FR-01B`.)*
-   - Update `VRegisterForm` in [`components.md`](app/components.md) to collect `name` and `role` (`"student" | "teacher"`), matching [`api.md`](database/api.md) (`POST /api/auth/register`) and `BR-01`.
-2. **Role Casing & User Field Names (`ADR-003` vs `schema.md` & `api.md`)**
-   - Standardize on [`schema.md`](database/schema.md) / [`api.md`](database/api.md) / `src/shared/types/user.ts`: `role: "student" | "teacher"` and `name` (instead of `'TEACHER' | 'STUDENT'` and `fullName`). Update [`ADR-003`](../design/adr/ADR-003-jwt-httponly-cookie-auth.md) snippets to match.
-3. **Submission Uniqueness & Resubmission (`srs.md` / `schema.md` vs `ADR-004`)**
-   - Align [`schema.md`](database/schema.md), [`api.md`](database/api.md), and [`ADR-004`](../design/adr/ADR-004-direct-r2-object-storage.md) on one model.
-   - *Recommended default*: Keep `BR-09` / `FR-05E` UX (student explicitly withdraws an existing submission via `DELETE` before submitting again), backed in PostgreSQL by `is_current` + partial unique index `UNIQUE(assignment_id, student_id) WHERE is_current` (or hard-delete on withdraw with compensating R2 cleanup if prior attempt audit history is not required). Document the chosen behavior in both `schema.md` and `ADR-004`.
-4. **Upload Contract & Attachment Normalization (`ADR-004` vs `api.md` & `schema.md`)**
-   - Keep [`schema.md`](database/schema.md)'s normalized `Attachment` table (`id`, `storageKey`, `name`, `uploadedAt`, `mimeType`, `sizeBytes`) and `ContentAttachment` / `AssignmentAttachment` / `Submission.attachmentId` foreign keys so [`api.md`](database/api.md) DTOs remain intact.
-   - Update [`api.md`](database/api.md) so file-bearing endpoints use [`ADR-004`](../design/adr/ADR-004-direct-r2-object-storage.md)'s raw-body `PUT` streaming upload (`Content-Type`, `Content-Length`, RFC 3986 percent-encoded `X-File-Name`), and add authenticated download routes (`GET /api/attachments/:attachmentId`) streaming from R2.
-   - Document the multi-file attach flow for `Content` and `Assignment` in `api.md` (e.g., `POST` metadata record + raw-body `PUT` attachment upload routes, or upload attachment first and pass attachment IDs).
-5. **File Allow-List (`srs.md` `BR-06` vs `ADR-004`)**
-   - Baseline `BR-06` in [`srs.md`](../requirements/srs.md) using [`ADR-004`](../design/adr/ADR-004-direct-r2-object-storage.md)'s allow-list (`.pdf`, `.docx`, `.pptx`, `.xlsx`, `.zip`, `.png`, `.jpg`, `.jpeg`, their MIME types, and magic-byte signatures), or explicitly add `.txt` / legacy `.doc` / `.ppt` if required.
+Source of truth for Phases 2–4: [`srs.md`](../requirements/srs.md), [`vision.md`](../requirements/vision.md) and the ADRs (`ADR-001` to `ADR-005`). The decisions that Phase 1 would have made are fixed at the top of Phase 3 instead.
 
 ---
 
@@ -42,26 +21,73 @@ Establish an explicit authority hierarchy across `docs/`:
 
 Follow [`ADR-005`](../design/adr/ADR-005-monorepo-pnpm-workspaces.md) as the authoritative workspace layout:
 
-1. Remove stale untracked `apps/` and `packages/` cache directories (`.nuxt` / `node_modules`) and initialize a clean pnpm + Turborepo workspace:
-   - Root `package.json`, `pnpm-workspace.yaml`, `turbo.json`.
-   - `apps/web` (`@vible/web`): migrate the Nuxt 4 application from `src/` here, configured with Nitro's `cloudflare-pages` preset ([`ADR-001`](../design/adr/ADR-001-nuxt-fullstack-edge-runtime.md)).
-   - `packages/shared` (`@vible/shared`): migrate `src/shared/types/*` here; add Zod validation schemas, `CSRF_HEADER_NAME` / `CSRF_HEADER_VALUE` ([`ADR-003`](../design/adr/ADR-003-jwt-httponly-cookie-auth.md)), and `BR-06` file size/type allow-list constants ([`ADR-004`](../design/adr/ADR-004-direct-r2-object-storage.md)).
-   - `packages/db` (`@vible/db`): Drizzle ORM schema (`@neondatabase/serverless` + `drizzle-orm/neon-http`), `drizzle.config.ts`, generated SQL migrations, and seed scripts ([`ADR-002`](../design/adr/ADR-002-postgresql-drizzle-orm.md)).
-   - `packages/config` (`@vible/config`): shared ESLint and TypeScript base configurations.
-2. Verify `pnpm install` and Turborepo tasks (`build`, `lint`, `typecheck`).
+> **Scope change (backend-first):** build the database and backend from scratch, driven by the SRS and ADRs. The existing frontend in `src/` stays untouched until Phase 5, when it is moved into `apps/web`. `schema.md`, `api.md` and the other `dev-notes` contracts are not used as inputs for Phases 2–4.
+
+**Prerequisites:** Node v24 and pnpm 10 (already installed). Work on branch `chore/monorepo-workspace` cut from an up-to-date `main`, per the git workflow rule. Commit once at the end of this phase.
+
+### Step 1 — Clean the stale directories
+- `apps/` and `packages/` exist only as untracked caches (`.nuxt`, `node_modules`) with no tracked files. Check with `git ls-files apps packages` (must print nothing), then delete both.
+- `src/pnpm-lock.yaml` is untracked and belongs to the old flat frontend. Leave it alone until Phase 5, then replace it with the root lockfile.
+
+### Step 2 — Root workspace files
+- `package.json`: `private: true`; `packageManager: "pnpm@10.x"` (pin the exact installed version); `engines.node >=22`; scripts `build`, `lint`, `typecheck`, `test`, each calling `turbo run <task>`; devDependencies `turbo` and `typescript` only.
+- `pnpm-workspace.yaml`: `packages: ["apps/*", "packages/*"]`. `src/` is deliberately not listed.
+- `turbo.json`: tasks `build` (`dependsOn: ["^build"]`, outputs `dist/**` and `.output/**`), `typecheck` and `lint` (`dependsOn: ["^build"]`), `test`, and `dev` (`cache: false`, `persistent: true`).
+- `.gitignore`: add `node_modules`, `.turbo`, `.nuxt`, `.output`, `dist`, `.dev.vars`, `.env*` (except `.env.example`).
+
+### Step 3 — Packages, created in dependency order
+Every package is `private`, uses `"type": "module"`, and exposes `build`, `lint` and `typecheck` scripts so that the Turborepo tasks run on all of them.
+1. `packages/config` (`@vible/config`): `tsconfig.base.json` (strict, `moduleResolution: "bundler"`, `noUncheckedIndexedAccess`) and a shared ESLint flat config. It has no runtime dependencies.
+2. `packages/shared` (`@vible/shared`): an empty `src/index.ts` for now. Phase 3 fills it with the enums and the BR-06 allow-list, and Phase 4 adds the Zod schemas and CSRF constants. Depends on `zod`.
+3. `packages/db` (`@vible/db`): `drizzle-orm`, `@neondatabase/serverless`, `drizzle-kit` (dev), and `@vible/shared` as `workspace:*`. The package stays empty here. The schema is Phase 3.
+4. `apps/web` (`@vible/web`): a backend-only Nuxt 4 / Nitro skeleton. It sets `nitro.preset: "cloudflare-pages"` ([`ADR-001`](../design/adr/ADR-001-nuxt-fullstack-edge-runtime.md)), has no pages or UI, and depends on `@vible/shared` and `@vible/db` as `workspace:*`. Include one health route (`server/api/health.get.ts`) so the build has something to compile.
+   - Build output goes to `apps/web/dist` (`_worker.js` plus static assets), as `ADR-005` notes.
+
+### Step 4 — Verify (exit criteria)
+- `pnpm install` from the root succeeds, and the root lockfile references all four workspace packages.
+- `pnpm turbo run build lint typecheck` passes with no errors. A second run hits the Turborepo cache.
+- `pnpm --filter @vible/web build` writes `apps/web/dist/_worker.js`.
+- `git status` shows no tracked file under `src/` changed.
+- No package imports from `docs/`, and none references `dev-notes` contracts.
+
+### Out of scope
+- `packages/ui` (optional in `ADR-005`) is not created.
+- CI workflow and Cloudflare Pages project settings are deferred. Note the build command from `ADR-005` for later: `pnpm --filter @vible/web run build`, output directory `apps/web/dist`.
 
 ---
 
 ## Phase 3 — Database & Object Storage Foundation (`ADR-002`, `ADR-003`, `ADR-004`, `schema.md`)
 
+**Decisions fixed for this phase** (sources: SRS business rules and the ADRs, not `schema.md`):
+
+- **Submissions** (`BR-09`, `FR-05E`): one row per student per assignment, `UNIQUE(assignment_id, student_id)`. Withdrawing hard-deletes the row and its attachment, with a compensating R2 delete. No `is_current` or attempt history, so `ADR-004` §3 is updated to match.
+- **Object keys:** the key is stored only in `attachments.storage_key` (unique). `ADR-004`'s `materials.file_key` / `submissions.file_key` references become `attachments.storage_key`.
+- **File allow-list (`BR-06`):** `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.zip`, `.png`, `.jpg`, `.jpeg`, as in `ADR-004`. Update the SRS to baseline it.
+- **Grading** (`FR-06A`, `BR-08`): `score` (`CHECK >= 0`), `feedback` and `graded_at` are nullable columns on `submissions`. Withdrawing a submission deletes its grade.
+- **Late flag** (`FR-05C`): `submissions.is_late` is set once, when the student submits, so a later deadline change does not rewrite it.
+- **Email** (`BR-01`): uniqueness is case-insensitive, through a unique index on `lower(email)`.
+- **Orphaned files:** deleting a course, content item or assignment leaves its `attachments` rows. The reconciliation Worker deletes attachments that no join table or submission references and that are older than 24 hours, together with their R2 objects.
+- **Auth:** Google OAuth is deferred; email + password only (`ADR-003`).
+- **Rules the database cannot enforce** (teacher-only course owner, approved-student-only submit, same-course reply parent, deadline and `allowLate` checks) are enforced in the service layer in Phase 4.
+
 1. **Drizzle Schema (`packages/db`)**
-   - Implement tables from [`schema.md`](database/schema.md) and [`ADR-003`](../design/adr/ADR-003-jwt-httponly-cookie-auth.md): `users` (`passwordHash`, `role` enum `student | teacher`, `tokenVersion`), `refresh_tokens`, `courses`, `enrollments`, `contents`, `attachments`, `content_attachments`, `assignments`, `assignment_attachments`, `submissions`, `discussion_posts`, `notifications`.
-   - Enforce primary keys, foreign keys (`ON DELETE CASCADE` where required for course/assignment/content deletion), `UNIQUE(email)`, `UNIQUE(invite_code)`, and submission uniqueness.
-   - Generate and run migrations via `drizzle-kit generate` / `drizzle-kit migrate`, plus seed scripts matching [`data.md`](app/data.md).
+   - Define the tables from the SRS and `ADR-002`/`ADR-003`/`ADR-004`: `users` (`password_hash`, `role` enum `student | teacher`, `token_version` default 1), `refresh_tokens` (`token_hash` unique, `expires_at`, `revoked_at`), `courses`, `enrollments`, `contents`, `attachments`, `content_attachments`, `assignments`, `assignment_attachments`, `submissions`, `discussion_posts` (with an announcement flag for `FR-07A`), `notifications`.
+   - Use UUID primary keys, `pgEnum` for role and enrollment status (`pending | approved | rejected`), and composite primary keys for `enrollments` and the two attachment join tables.
+   - Enforce foreign keys with `ON DELETE CASCADE` for course, assignment and content deletion, `UNIQUE(email)`, `UNIQUE(invite_code)`, `UNIQUE(storage_key)`, and a `CHECK` that `size_bytes` is between 1 and 20,971,520. Add indexes on foreign keys and on `refresh_tokens.token_hash`.
+   - Export a `createDb(databaseUrl)` factory using `drizzle-orm/neon-http`.
+   - Generate migrations with `drizzle-kit generate`, review the SQL, and apply them to a Neon dev branch with `drizzle-kit migrate`.
+   - Write a seed script with sample teachers, students, courses, enrollments in each status, materials, assignments, submissions and posts. Seed passwords use a throwaway hash until `password.ts` exists in Phase 4.
+   - Test the constraints against the Neon dev branch or a local Postgres: duplicate email, duplicate invite code, duplicate submission, cascade deletes, and the size check.
 2. **Cloudflare R2 Storage & Reconciliation (`ADR-004`)**
-   - Configure Cloudflare Pages R2 binding (`R2_BUCKET`) for production and local development.
-   - Implement server streaming validator (`server/utils/upload.ts`): pre-read header checks (`411`, `400`, `413`, `415`), stream-head magic-byte sniffing, extension + MIME cross-validation, `FixedLengthStream(contentLength)` piping into `R2_BUCKET.put(...)`, and `event.waitUntil(r2.delete(...))` compensating deletes on DB errors.
-   - Add the separate scheduled reconciliation Worker (`0 3 * * *`) to clean orphaned R2 objects (> 24 hours old) and report rows missing their R2 object.
+   - Configure the `R2_BUCKET` binding in `wrangler.jsonc` for production and local development (`nitro-cloudflare-dev` with Miniflare, so no Cloudflare account is needed locally).
+   - Put the allow-list, 20 MiB limit and magic-byte signature table in `@vible/shared`.
+   - Implement the streaming validator (`apps/web/server/utils/upload.ts`): pre-read header checks (`411`, `400`, `413`, `415`), stream-head magic-byte sniffing, extension + MIME cross-validation, `FixedLengthStream(contentLength)` piping into `R2_BUCKET.put(...)`, and `event.waitUntil(r2.delete(...))` compensating deletes on DB errors. Unit-test the NFR-08 cases: allowed file, empty file, exactly 20 MiB, 20 MiB + 1 byte, disallowed type, and extension/content mismatch.
+   - Add the separate scheduled reconciliation Worker (`0 3 * * *`) in its own workspace package. It deletes R2 objects older than 24 hours with no matching `attachments.storage_key`, deletes unreferenced `attachments` rows older than 24 hours (and their objects), and reports (without deleting) rows whose object is missing. It works in bounded batches.
+3. **Exit criteria**
+   - Migrations apply to an empty database and the seed runs.
+   - Constraint tests pass.
+   - Upload validator tests pass.
+   - A manual check shows an invalid file is rejected before anything is written to the local R2 bucket, and that a forced DB failure triggers the compensating delete.
 
 ---
 

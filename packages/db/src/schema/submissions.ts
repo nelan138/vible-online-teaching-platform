@@ -1,6 +1,11 @@
+import { sql } from "drizzle-orm";
 import {
+  boolean,
+  check,
   index,
+  numeric,
   pgTable,
+  text,
   timestamp,
   unique,
   uuid,
@@ -29,8 +34,15 @@ export const submissions = pgTable(
     submittedAt: timestamp("submitted_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    /** FR-05C: fixed when the student submits, so a later deadline change does not rewrite it. */
+    isLate: boolean("is_late").notNull().default(false),
+    /** FR-06A / BR-08: grading is stored on the submission; withdrawing deletes it too. */
+    score: numeric("score", { precision: 6, scale: 2 }),
+    feedback: text("feedback"),
+    gradedAt: timestamp("graded_at", { withTimezone: true }),
   },
   (t) => [
+    check("submissions_score_non_negative", sql`${t.score} >= 0`),
     unique("submissions_assignment_student_unique").on(
       t.assignmentId,
       t.studentId,

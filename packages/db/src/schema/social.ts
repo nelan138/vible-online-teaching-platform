@@ -1,6 +1,8 @@
+import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   boolean,
+  check,
   index,
   pgTable,
   text,
@@ -31,6 +33,10 @@ export const discussionPosts = pgTable(
       .defaultNow(),
   },
   (t) => [
+    check(
+      "discussion_posts_announcement_top_level",
+      sql`NOT ${t.isAnnouncement} OR ${t.parentId} IS NULL`,
+    ),
     index("discussion_posts_course_id_idx").on(t.courseId),
     index("discussion_posts_author_id_idx").on(t.authorId),
     index("discussion_posts_parent_id_idx").on(t.parentId),

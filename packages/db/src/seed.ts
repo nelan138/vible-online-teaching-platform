@@ -79,7 +79,15 @@ async function main() {
 
   await db
     .insert(s.submissions)
-    .values({ assignmentId: assignment!.id, studentId: s1!.id, attachmentId: work!.id });
+    .values({
+      assignmentId: assignment!.id,
+      studentId: s1!.id,
+      attachmentId: work!.id,
+      isLate: false,
+      score: "9.00",
+      feedback: "Well structured.",
+      gradedAt: new Date(),
+    });
 
   const [announcement] = await db
     .insert(s.discussionPosts)

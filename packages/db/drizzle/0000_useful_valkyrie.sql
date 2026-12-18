@@ -17,8 +17,7 @@ CREATE TABLE "users" (
 	"name" text NOT NULL,
 	"role" "role" NOT NULL,
 	"token_version" integer DEFAULT 1 NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "users_email_unique" UNIQUE("email")
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "courses" (
@@ -88,7 +87,12 @@ CREATE TABLE "submissions" (
 	"student_id" uuid NOT NULL,
 	"attachment_id" uuid NOT NULL,
 	"submitted_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "submissions_assignment_student_unique" UNIQUE("assignment_id","student_id")
+	"is_late" boolean DEFAULT false NOT NULL,
+	"score" numeric(6, 2),
+	"feedback" text,
+	"graded_at" timestamp with time zone,
+	CONSTRAINT "submissions_assignment_student_unique" UNIQUE("assignment_id","student_id"),
+	CONSTRAINT "submissions_score_non_negative" CHECK ("submissions"."score" >= 0)
 );
 --> statement-breakpoint
 CREATE TABLE "discussion_posts" (
@@ -98,7 +102,8 @@ CREATE TABLE "discussion_posts" (
 	"parent_id" uuid,
 	"body" text NOT NULL,
 	"is_announcement" boolean DEFAULT false NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "discussion_posts_announcement_top_level" CHECK (NOT "discussion_posts"."is_announcement" OR "discussion_posts"."parent_id" IS NULL)
 );
 --> statement-breakpoint
 CREATE TABLE "notifications" (
@@ -131,6 +136,7 @@ ALTER TABLE "discussion_posts" ADD CONSTRAINT "discussion_posts_parent_id_discus
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_course_id_courses_id_fk" FOREIGN KEY ("course_id") REFERENCES "public"."courses"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "refresh_tokens_user_id_idx" ON "refresh_tokens" USING btree ("user_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "users_email_lower_unique" ON "users" USING btree (lower("email"));--> statement-breakpoint
 CREATE INDEX "courses_teacher_id_idx" ON "courses" USING btree ("teacher_id");--> statement-breakpoint
 CREATE INDEX "enrollments_student_id_idx" ON "enrollments" USING btree ("student_id");--> statement-breakpoint
 CREATE INDEX "attachments_uploader_id_idx" ON "attachments" USING btree ("uploader_id");--> statement-breakpoint

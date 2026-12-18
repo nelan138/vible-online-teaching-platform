@@ -1,5 +1,5 @@
 {
-  "id": "4e7f4a5d-5c7a-4829-b273-a5488bacd2e6",
+  "id": "0e8993fd-46e8-4ee8-b356-d2143b3ea0a6",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -144,18 +144,26 @@
           "default": "now()"
         }
       },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "users_email_unique": {
-          "name": "users_email_unique",
-          "nullsNotDistinct": false,
+      "indexes": {
+        "users_email_lower_unique": {
+          "name": "users_email_lower_unique",
           "columns": [
-            "email"
-          ]
+            {
+              "expression": "lower(\"email\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -799,6 +807,31 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "is_late": {
+          "name": "is_late",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "score": {
+          "name": "score",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "feedback": {
+          "name": "feedback",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "graded_at": {
+          "name": "graded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -886,7 +919,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "submissions_score_non_negative": {
+          "name": "submissions_score_non_negative",
+          "value": "\"submissions\".\"score\" >= 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.discussion_posts": {
@@ -1030,7 +1068,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "discussion_posts_announcement_top_level": {
+          "name": "discussion_posts_announcement_top_level",
+          "value": "NOT \"discussion_posts\".\"is_announcement\" OR \"discussion_posts\".\"parent_id\" IS NULL"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.notifications": {
