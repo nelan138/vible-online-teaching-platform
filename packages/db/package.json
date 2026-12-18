@@ -25,12 +25,14 @@
     "drizzle-orm": "^0.41.0"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "@vible/config": "workspace:*",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.30.6",
     "eslint": "^9.22.0",
     "pg": "^8.23.1",
     "tsx": "^4.23.16",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vitest": "^5.1.2"
   }
 }
