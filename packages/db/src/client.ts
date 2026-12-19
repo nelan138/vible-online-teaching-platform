@@ -10,3 +10,6 @@ export function createDb(url: string) {
   }
   return drizzle(neon(url), { schema });
 }
+
+/** The database handle services take (neon-http in production). */
+export type Db = ReturnType<typeof createDb>;

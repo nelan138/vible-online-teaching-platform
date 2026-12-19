@@ -13,6 +13,7 @@
   "dependencies": {
     "@vible/db": "workspace:*",
     "@vible/shared": "workspace:*",
+    "bcryptjs": "^3.0.3",
     "nitro-cloudflare-dev": "^0.2.2",
     "nuxt": "^4.7.0"
   },

@@ -5,6 +5,14 @@ export default defineNuxtConfig({
   nitro: {
     preset: "cloudflare-pages",
   },
+  // Overridden at runtime by NUXT_DATABASE_URL, NUXT_JWT_SECRET,
+  // NUXT_JWT_SECRET_PREVIOUS and NUXT_PUBLIC_APP_ORIGIN.
+  runtimeConfig: {
+    databaseUrl: "",
+    jwtSecret: "",
+    jwtSecretPrevious: "",
+    public: { appOrigin: "http://localhost:3000" },
+  },
   typescript: {
     strict: true,
     tsConfig: {
