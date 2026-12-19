@@ -7,7 +7,7 @@
     "dev": "nuxt dev",
     "lint": "eslint .",
     "postinstall": "nuxt prepare",
-    "typecheck": "nuxt prepare && nuxt typecheck",
+    "typecheck": "nuxt prepare && nuxt typecheck && tsc -p .nuxt/tsconfig.server.json --noEmit",
     "test": "vitest run"
   },
   "dependencies": {

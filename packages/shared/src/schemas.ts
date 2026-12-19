@@ -72,7 +72,6 @@ export const reviewEnrollmentSchema = z.object({
 const attachmentIds = z.array(uuid).max(20);
 
 export const createContentSchema = z.object({
-  type: z.string().trim().min(1).max(50).default("material"),
   name: trimmed(200),
   description: z.string().trim().max(10000).default(""),
   attachmentIds: attachmentIds.default([]),
@@ -95,6 +94,8 @@ const isoDate = z
   .datetime({ offset: true })
   .transform((s) => new Date(s));
 
+export type UpdateContentInput = z.infer<typeof updateContentSchema>;
+
 export const createAssignmentSchema = z.object({
   name: trimmed(200),
   description: z.string().trim().max(10000).default(""),
@@ -116,6 +117,8 @@ export const updateAssignmentSchema = z
     message: "Provide at least one field to change.",
   });
 
+export type UpdateAssignmentInput = z.infer<typeof updateAssignmentSchema>;
+
 export const gradeSubmissionSchema = z.object({
   score: z.number().finite().min(0).max(9999.99),
   feedback: z.string().trim().max(10000).nullable().default(null),
@@ -128,3 +131,5 @@ export const createPostSchema = z.object({
   isAnnouncement: z.boolean().default(false),
 });
 export type CreatePostInput = z.infer<typeof createPostSchema>;
+
+export type GradeSubmissionInput = z.infer<typeof gradeSubmissionSchema>;
