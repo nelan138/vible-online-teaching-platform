@@ -7,17 +7,21 @@
     "dev": "nuxt dev",
     "lint": "eslint .",
     "postinstall": "nuxt prepare",
-    "typecheck": "nuxt prepare && nuxt typecheck"
+    "typecheck": "nuxt prepare && nuxt typecheck",
+    "test": "vitest run"
   },
   "dependencies": {
     "@vible/db": "workspace:*",
     "@vible/shared": "workspace:*",
+    "nitro-cloudflare-dev": "^0.2.2",
     "nuxt": "^4.7.0"
   },
   "devDependencies": {
     "@vible/config": "workspace:*",
     "eslint": "^9.22.0",
     "typescript": "^5.8.3",
-    "vue-tsc": "^2.2.8"
+    "vitest": "^5.1.2",
+    "vue-tsc": "^2.2.8",
+    "wrangler": "^4.175.0"
   }
 }
