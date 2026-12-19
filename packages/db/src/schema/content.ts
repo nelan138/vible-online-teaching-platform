@@ -7,8 +7,8 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { attachments } from "./storage";
-import { courses } from "./courses";
+import { attachments } from "./storage.js";
+import { courses } from "./courses.js";
 
 export const contents = pgTable(
   "contents",

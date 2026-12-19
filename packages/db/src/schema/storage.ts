@@ -8,7 +8,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { users } from "./users";
+import { users } from "./users.js";
 
 /** Object key lives only here (`storage_key`), per the Phase 3 decisions. */
 export const attachments = pgTable(

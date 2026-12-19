@@ -9,8 +9,8 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { courses } from "./courses";
-import { users } from "./users";
+import { courses } from "./courses.js";
+import { users } from "./users.js";
 
 export const discussionPosts = pgTable(
   "discussion_posts",

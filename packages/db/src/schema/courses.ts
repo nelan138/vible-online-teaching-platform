@@ -6,8 +6,8 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { enrollmentStatusEnum } from "./enums";
-import { users } from "./users";
+import { enrollmentStatusEnum } from "./enums.js";
+import { users } from "./users.js";
 
 export const courses = pgTable(
   "courses",

@@ -2,7 +2,7 @@ import "dotenv/config";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import * as s from "./schema";
+import * as s from "./schema/index.js";
 
 // Dev-only: wipes every table, then inserts sample data. The password hash is a
 // throwaway placeholder until password.ts exists (Phase 4).

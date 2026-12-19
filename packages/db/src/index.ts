@@ -1,5 +1,5 @@
-export * from "./client";
-export * from "./schema";
+export * from "./client.js";
+export * from "./schema/index.js";
 
 // Re-exported so consumers share this package's drizzle-orm instance; a second
 // copy (e.g. resolved with different peers) breaks the query-builder types.

@@ -10,9 +10,9 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import { assignments } from "./content";
-import { attachments } from "./storage";
-import { users } from "./users";
+import { assignments } from "./content.js";
+import { attachments } from "./storage.js";
+import { users } from "./users.js";
 
 /**
  * BR-09: one row per student per assignment. Withdrawing hard-deletes the
