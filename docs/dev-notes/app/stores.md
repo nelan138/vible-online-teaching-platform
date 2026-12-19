@@ -1,4 +1,4 @@
-The Pinia stores use option syntax. Load actions cache records from the [temporary data](data.md) in store state.
+The Pinia stores use option syntax. Load actions cache records returned by the API in store state. Where a signature differs from the text below, see [`frontend-integration.md`](../frontend-integration.md).
 
 ## Teacher courses
 
