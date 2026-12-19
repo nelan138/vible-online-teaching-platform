@@ -14,7 +14,11 @@ export default defineNuxtRouteMiddleware(async (to) => {
    const { $api, $refreshSession } = useNuxtApp();
    const isPublic = PUBLIC_PATHS.includes(to.path);
 
-   if (!user.value) {
+   // Public pages probe the session once per page load, not on every navigation.
+   const probed = useState("auth-probed", () => false);
+
+   if (!user.value && !(isPublic && probed.value)) {
+      probed.value = true;
       try {
          user.value = await $api<User>("/api/auth/me");
       } catch {

@@ -12,7 +12,7 @@
          <div>
             <h1 class="mb-12 flex justify-center text-heading-1">Register</h1>
 
-            <UForm :state="state" class="space-y-4" @submit="emit('submit', { ...$event.data })">
+            <UForm :state="state" method="post" class="space-y-4" @submit="emit('submit', { ...$event.data })">
                <UFormField label="Email" name="email" required>
                   <UInput
                      v-model="state.email"

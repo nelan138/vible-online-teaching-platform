@@ -14,6 +14,7 @@
 
             <UForm
                :state="state"
+               method="post"
                class="space-y-4"
                @submit="emit('submit', { ...$event.data })"
             >

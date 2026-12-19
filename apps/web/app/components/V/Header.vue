@@ -1,7 +1,7 @@
 <template>
    <UHeader :title="title" to="/">
       <template #right>
-         <UButton icon="lucide:bell" />
+         <UButton icon="lucide:bell" aria-label="Notifications" />
 
          <UColorModeButton />
 
@@ -11,7 +11,7 @@
                side: 'bottom',
             }"
          >
-            <UButton icon="lucide:user" class="border rounded-full p-1" />
+            <UButton icon="lucide:user" aria-label="Account menu" class="border rounded-full p-1" />
 
             <template #content-bottom>
                <UButton

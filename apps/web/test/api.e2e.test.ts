@@ -483,7 +483,7 @@ describe.skipIf(!BASE)("API end to end", () => {
       expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
       const list = await ctx.t.c.req("GET", `/api/assignments/${ctx.assignmentId}/submissions`);
       expect(list.body.submissions.filter((x: { studentId: string }) => x.studentId === racer.id)).toHaveLength(1);
-    });
+    }, 30_000); // a bcrypt signup (about 0.5 s of CPU) plus four requests on a shared dev server
 
     it("tells the student they were graded", async () => {
       const n = await ctx.s1.c.req("GET", "/api/notifications");

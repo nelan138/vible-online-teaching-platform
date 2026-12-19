@@ -19,6 +19,7 @@
       <template #default="{ open }">
          <UButton
             icon="lucide:plus"
+            aria-label="Actions"
             variant="solid"
             size="lg"
             color="info"
