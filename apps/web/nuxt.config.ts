@@ -1,7 +1,17 @@
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: false },
-  modules: ["nitro-cloudflare-dev"],
+  modules: ["@nuxt/ui", "@nuxt/image", "@pinia/nuxt", "nitro-cloudflare-dev"],
+  css: ["~/assets/css/main.css"],
+  fonts: {
+    families: [{ name: "Kalam", provider: "none" }],
+  },
+  // The signed-in app is client-rendered: the browser's cookie jar carries the
+  // session and refresh happens in the browser (ADR-003). Account pages stay SSR.
+  routeRules: {
+    "/user/**": { ssr: false },
+    "/courses/**": { ssr: false },
+  },
   nitro: {
     preset: "cloudflare-pages",
   },
