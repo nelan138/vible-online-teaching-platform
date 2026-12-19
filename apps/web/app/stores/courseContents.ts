@@ -1,65 +1,66 @@
-import { contents } from "~/data/temp/contents";
-import { courses } from "~/data/temp/courses";
+type NewContent = { courseId: string; name: string; description: string; files: File[] };
+type ContentChanges = Partial<Pick<Content, "name" | "description">> & { files?: File[] };
 
-function byId<T extends { id: string }>(rows: T[], id: string): T {
-   const row = rows.find(item => item.id === id);
-   if (!row) throw new Error(`Record not found: ${id}`);
-   return row;
-}
-
-function removeWhere<T>(rows: T[], matches: (row: T) => boolean) {
-   for (let i = rows.length - 1; i >= 0; i--) {
-      if (matches(rows[i]!)) rows.splice(i, 1);
+/** ADR-004: each file is its own raw-body PUT; the material then references the ids. */
+async function uploadAll(courseId: string, files: File[]) {
+   const ids: string[] = [];
+   for (const file of files) {
+      ids.push((await uploadFile<Attachment>(`/api/courses/${courseId}/attachments`, file)).id);
    }
+   return ids;
 }
-
-type Upload = Omit<Attachment, "id" | "storageKey" | "uploadedAt">;
-
-function attachment(file: Upload): Attachment {
-   if (!Number.isSafeInteger(file.sizeBytes) || file.sizeBytes < 1 || file.sizeBytes > 20 * 1024 * 1024) {
-      throw new Error("Attachment size must be between 1 byte and 20 MiB.");
-   }
-   const id = crypto.randomUUID();
-   return { ...file, id, storageKey: `uploads/${id}`, uploadedAt: new Date().toISOString() };
-}
-
-type NewContent = Omit<Content, "id" | "courseName" | "publishedAt" | "files"> & { files: Upload[] };
 
 const useCourseContentsStore = defineStore("course-contents", {
    state: () => ({ courseId: null as string | null, contents: [] as Content[] }),
    actions: {
       async load(courseId: string) {
          this.courseId = courseId;
-         this.contents = contents.filter(row => row.courseId === courseId);
+         this.contents = await useApi()<Content[]>(`/api/courses/${courseId}/contents`);
       },
 
       async add(params: NewContent) {
-         const course = byId(courses, params.courseId);
-         const content: Content = {
-            ...params, id: crypto.randomUUID(), courseName: course.name,
-            publishedAt: new Date().toISOString(), files: params.files.map(attachment),
-         };
-         contents.push(content);
-         if (this.courseId === course.id) this.contents.push(content);
+         const attachmentIds = await uploadAll(params.courseId, params.files);
+         const content = await useApi()<Content>(`/api/courses/${params.courseId}/contents`, {
+            method: "POST",
+            body: { name: params.name, description: params.description, attachmentIds },
+         });
+         if (this.courseId === params.courseId) this.contents.push(content);
          return content;
       },
 
-      async update(id: string, changes: Partial<Pick<Content, "name" | "description" | "files">>) {
-         const content = byId(contents, id);
-         const visible = this.contents.find(row => row.id === id);
-         if (visible) Object.assign(visible, changes);
-         Object.assign(content, changes);
+      async update(id: string, { files, ...changes }: ContentChanges) {
+         const courseId = this.courseIdOf(id);
+         const attachmentIds = files?.length ? await uploadAll(courseId, files) : undefined;
+         const content = await useApi()<Content>(`/api/courses/${courseId}/contents/${id}`, {
+            method: "PATCH",
+            body: { ...changes, ...(attachmentIds && { attachmentIds }) },
+         });
+         this.replace(content);
+         return content;
       },
 
       async removeAttachments(id: string, fileIds: string[]) {
-         const { files } = byId(contents, id);
-         await this.update(id, { files: files.filter(file => !fileIds.includes(file.id)) });
+         const courseId = this.courseIdOf(id);
+         for (const fileId of fileIds) {
+            await useApi()(`/api/courses/${courseId}/contents/${id}/attachments/${fileId}`, { method: "DELETE" });
+         }
+         await this.load(courseId);
       },
 
       async delete(id: string) {
-         byId(contents, id);
-         removeWhere(contents, row => row.id === id);
+         await useApi()(`/api/courses/${this.courseIdOf(id)}/contents/${id}`, { method: "DELETE" });
          this.contents = this.contents.filter(row => row.id !== id);
+      },
+
+      courseIdOf(id: string) {
+         const content = this.contents.find(row => row.id === id);
+         if (!content) throw new Error("This material is not loaded.");
+         return content.courseId;
+      },
+
+      replace(content: Content) {
+         const index = this.contents.findIndex(row => row.id === content.id);
+         if (index !== -1) this.contents[index] = content;
       },
    },
 });

@@ -14,15 +14,12 @@
             <UButton icon="lucide:user" class="border rounded-full p-1" />
 
             <template #content-bottom>
-               <!-- ONLY FOR DEBUGGING, REMOVE LATER  -->
                <UButton
-                  icon="lucide:arrow-left-right"
-                  label="Switch user"
-                  color="error"
-                  @click="emit('switch-user')"
+                  icon="lucide:log-out"
+                  label="Sign out"
+                  :disabled="!signedIn"
+                  @click="emit('sign-out')"
                />
-
-               <UButton icon="lucide:log-out" label="Sign out" disabled />
 
                <UButton
                   icon="lucide:arrow-up-right-from-circle"
@@ -40,10 +37,11 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from "@nuxt/ui";
 
-const emit = defineEmits<{ "switch-user": [] }>();
+const emit = defineEmits<{ "sign-out": [] }>();
 
 defineProps<{
    title: string;
+   signedIn?: boolean;
 }>();
 
 const route = useRoute();

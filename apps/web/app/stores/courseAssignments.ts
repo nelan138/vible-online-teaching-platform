@@ -1,39 +1,21 @@
-import { assignments } from "~/data/temp/assignments";
-import { courses } from "~/data/temp/courses";
-import { submissions } from "~/data/temp/submissions";
+type NewAssignment = {
+   courseId: string; name: string; description: string; dueDate: string; allowLate: boolean; files: File[];
+};
+type AssignmentChanges = Partial<Pick<Assignment, "name" | "description" | "dueDate" | "allowLate">> & { files?: File[] };
 
-function byId<T extends { id: string }>(rows: T[], id: string): T {
-   const row = rows.find(item => item.id === id);
-   if (!row) throw new Error(`Record not found: ${id}`);
-   return row;
-}
-
-function replace<T extends { id: string }>(rows: T[], row: T) {
-   const index = rows.findIndex(item => item.id === row.id);
-   if (index !== -1) rows[index] = row;
-}
-
-function removeWhere<T>(rows: T[], matches: (row: T) => boolean) {
-   for (let i = rows.length - 1; i >= 0; i--) {
-      if (matches(rows[i]!)) rows.splice(i, 1);
+async function uploadAll(courseId: string, files: File[]) {
+   const ids: string[] = [];
+   for (const file of files) {
+      ids.push((await uploadFile<Attachment>(`/api/courses/${courseId}/attachments`, file)).id);
    }
+   return ids;
 }
 
-type Upload = Omit<Attachment, "id" | "storageKey" | "uploadedAt">;
-
-function attachment(file: Upload): Attachment {
-   if (!Number.isSafeInteger(file.sizeBytes) || file.sizeBytes < 1 || file.sizeBytes > 20 * 1024 * 1024) {
-      throw new Error("Attachment size must be between 1 byte and 20 MiB.");
-   }
-   const id = crypto.randomUUID();
-   return { ...file, id, storageKey: `uploads/${id}`, uploadedAt: new Date().toISOString() };
-}
-
-type NewAssignment = Omit<Assignment, "id" | "courseName" | "createdAt" | "files"> & { files: Upload[] };
-type AssignmentChanges = Partial<Pick<Assignment, "name" | "description" | "dueDate" | "allowLate" | "files">>;
-
-function checkDueDate(dueDate: string) {
-   if (!Number.isFinite(Date.parse(dueDate))) throw new Error("A valid due date is required.");
+/** The API wants an ISO 8601 string with an offset (`Z` counts). */
+function isoDate(value: string) {
+   const time = Date.parse(value);
+   if (!Number.isFinite(time)) throw new Error("A valid due date is required.");
+   return new Date(time).toISOString();
 }
 
 const useCourseAssignmentsStore = defineStore("course-assignments", {
@@ -41,39 +23,53 @@ const useCourseAssignmentsStore = defineStore("course-assignments", {
    actions: {
       async load(courseId: string) {
          this.courseId = courseId;
-         this.assignments = assignments.filter(row => row.courseId === courseId);
+         this.assignments = await useApi()<Assignment[]>(`/api/courses/${courseId}/assignments`);
       },
 
-      async add(params: NewAssignment) {
-         const course = byId(courses, params.courseId);
-         checkDueDate(params.dueDate);
-         const assignment: Assignment = {
-            ...params, id: crypto.randomUUID(), courseName: course.name,
-            createdAt: new Date().toISOString(), files: params.files.map(attachment),
-         };
-         assignments.push(assignment);
-         if (this.courseId === course.id) this.assignments.push(assignment);
+      async add({ courseId, files, ...params }: NewAssignment) {
+         const dueDate = isoDate(params.dueDate);
+         const attachmentIds = await uploadAll(courseId, files);
+         const assignment = await useApi()<Assignment>(`/api/courses/${courseId}/assignments`, {
+            method: "POST",
+            body: { ...params, dueDate, attachmentIds },
+         });
+         if (this.courseId === courseId) this.assignments.push(assignment);
          return assignment;
       },
 
-      async update(id: string, params: AssignmentChanges) {
-         const assignment = { ...byId(assignments, id), ...params };
-         checkDueDate(assignment.dueDate);
-         replace(assignments, assignment);
-         replace(this.assignments, assignment);
+      async update(id: string, { files, ...changes }: AssignmentChanges) {
+         const courseId = this.courseIdOf(id);
+         const attachmentIds = files?.length ? await uploadAll(courseId, files) : undefined;
+         const assignment = await useApi()<Assignment>(`/api/courses/${courseId}/assignments/${id}`, {
+            method: "PATCH",
+            body: {
+               ...changes,
+               ...(changes.dueDate !== undefined && { dueDate: isoDate(changes.dueDate) }),
+               ...(attachmentIds && { attachmentIds }),
+            },
+         });
+         const index = this.assignments.findIndex(row => row.id === id);
+         if (index !== -1) this.assignments[index] = assignment;
          return assignment;
       },
 
       async removeAttachments(id: string, fileIds: string[]) {
-         const { files } = byId(assignments, id);
-         await this.update(id, { files: files.filter(file => !fileIds.includes(file.id)) });
+         const courseId = this.courseIdOf(id);
+         for (const fileId of fileIds) {
+            await useApi()(`/api/courses/${courseId}/assignments/${id}/attachments/${fileId}`, { method: "DELETE" });
+         }
+         await this.load(courseId);
       },
 
       async delete(id: string) {
-         byId(assignments, id);
-         removeWhere(submissions, row => row.assignmentId === id);
-         removeWhere(assignments, row => row.id === id);
+         await useApi()(`/api/courses/${this.courseIdOf(id)}/assignments/${id}`, { method: "DELETE" });
          this.assignments = this.assignments.filter(row => row.id !== id);
+      },
+
+      courseIdOf(id: string) {
+         const assignment = this.assignments.find(row => row.id === id);
+         if (!assignment) throw new Error("This assignment is not loaded.");
+         return assignment.courseId;
       },
    },
 });

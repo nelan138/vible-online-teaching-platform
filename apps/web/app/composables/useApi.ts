@@ -1,0 +1,19 @@
+/** `$fetch` with the CSRF header, one shared refresh on 401 and readable errors. */
+export function useApi() {
+   return useNuxtApp().$api;
+}
+
+/**
+ * PUTs the raw bytes of a file (ADR-004 section 1). The browser sets
+ * `Content-Length` from the `File`; the name travels percent-encoded.
+ */
+export function uploadFile<T>(url: string, file: File) {
+   return useApi()<T>(url, {
+      method: "PUT",
+      body: file,
+      headers: {
+         "Content-Type": file.type || "application/octet-stream",
+         "X-File-Name": encodeURIComponent(file.name),
+      },
+   });
+}

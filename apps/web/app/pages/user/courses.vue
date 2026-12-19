@@ -101,6 +101,7 @@
           icon="lucide:log-in"
           label="Join course"
           variant="solid"
+          @click="openJoinCourse"
         />
       </VDropdownMenu>
     </div>
@@ -111,12 +112,12 @@
 import { useDialogSubmit } from "~/composables/useDialogSubmit";
 import type { BadgeProps } from "@nuxt/ui"; // for CourseCard status badge
 import VAddCourseModal from "~/components/V/AddCourseModal.vue";
+import VJoinCourseModal from "~/components/V/JoinCourseModal.vue";
 import VDeleteCoursesModal from "~/components/V/DeleteCoursesModal.vue";
 import VRenameCourseModal from "~/components/V/RenameCourseModal.vue";
 import { onKeyStroke } from "@vueuse/core";
 import { useItemSelection } from "~/composables/useItemSelection";
 
-definePageMeta({ middleware: "authenticate-user" });
 
 const route = useRoute();
 const teacherCoursesStore = useTeacherCoursesStore();
@@ -207,7 +208,20 @@ function openAddCourse() {
   modal.open({
     status,
     async onSubmit(course) {
-      if (await submit(() => teacherCoursesStore.add({ ...course, teacherId: user.id }))) {
+      if (await submit(() => teacherCoursesStore.add(course))) {
+        modal.close();
+      }
+    },
+  });
+}
+
+function openJoinCourse() {
+  const modal = overlay.create(VJoinCourseModal, { destroyOnClose: true });
+  const { status, submit } = useDialogSubmit("Could not send the request.");
+  modal.open({
+    status,
+    async onSubmit(inviteCode) {
+      if (await submit(() => studentEnrollmentsStore.add(user.id, inviteCode))) {
         modal.close();
       }
     },

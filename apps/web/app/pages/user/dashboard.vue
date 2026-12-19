@@ -18,7 +18,6 @@
 </template>
 
 <script setup lang="ts">
-definePageMeta({ middleware: "authenticate-user" });
 
 const route = useRoute();
 const teacherCoursesStore = useTeacherCoursesStore();

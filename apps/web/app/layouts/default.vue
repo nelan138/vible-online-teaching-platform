@@ -1,6 +1,6 @@
 <template>
    <div>
-      <VHeader title="Vible" @switch-user="switchUser" />
+      <VHeader title="Vible" :signed-in="Boolean(user)" @sign-out="logout" />
 
       <UMain>
          <slot />
@@ -11,14 +11,5 @@
 </template>
 
 <script setup lang="ts">
-import { student, teacher } from "~/data/temp/user";
-
-const user = useState<User>("debug-user", () => teacher);
-
-/* *** */
-
-async function switchUser() {
-   user.value = user.value.role === "teacher" ? student : teacher;
-   await navigateTo("/");
-}
+const { user, logout } = useAuth();
 </script>

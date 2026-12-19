@@ -37,12 +37,17 @@
                   />
                </UFormField>
 
+               <p v-if="errorMessage" role="alert" class="text-sm text-error">
+                  {{ errorMessage }}
+               </p>
+
                <UButton
                   block
                   type="submit"
                   variant="solid"
                   color="primary"
                   class="mt-4"
+                  :loading="loading"
                   >Log in</UButton
                >
 
@@ -62,9 +67,9 @@
 
             <p class="text-center mt-4">
                if you don't have an account,
-               <a class="text-link text-info" href="/account/register">
+               <NuxtLink class="text-link text-info" :to="{ path: '/account/register', query: $route.query }">
                   register here
-               </a>
+               </NuxtLink>
             </p>
          </div>
       </UPageCard>
@@ -73,6 +78,8 @@
 
 <script setup lang="ts">
 const state = reactive({ email: "", password: "" });
+
+defineProps<{ loading?: boolean; errorMessage?: string }>();
 
 const emit = defineEmits<{
    submit: [credentials: typeof state];

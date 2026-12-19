@@ -5,6 +5,8 @@ export type Submission = {
    studentName: string;
    attachment: Attachment;
    submittedAt: string;
+   /** Set once, when the student submits (FR-05C); a later deadline change does not rewrite it. */
+   isLate: boolean;
    score: number | null;
    feedback: string | null;
    gradedAt: string | null;

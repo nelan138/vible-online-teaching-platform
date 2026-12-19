@@ -262,7 +262,6 @@ async function publish(parentId: string | null) {
   try {
     await discussion.add({
       courseId: id,
-      userId: user.id,
       parentPostId: parentId,
       body,
     });

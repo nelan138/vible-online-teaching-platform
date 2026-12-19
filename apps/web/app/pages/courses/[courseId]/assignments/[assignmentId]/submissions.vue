@@ -88,13 +88,8 @@ definePageMeta({ key: (route) => route.path });
 const route = useRoute();
 const courseId = String(route.params.courseId);
 const assignmentId = String(route.params.assignmentId);
-const user = useState<User>("debug-user");
 const store = useAssignmentSubmissionsStore();
-const assignment = await store.load({
-  courseId,
-  assignmentId,
-  user: user.value,
-});
+const assignment = await store.load({ courseId, assignmentId });
 const rows = computed(() =>
   store.assignmentId === assignmentId
     ? [...store.submissions].sort(
@@ -110,9 +105,7 @@ const columns: TableColumn<Submission>[] = [
     id: "status",
     header: "Status",
     accessorFn: (row) =>
-      Date.parse(row.submittedAt) > Date.parse(assignment.dueDate)
-        ? "Late"
-        : "On time",
+      row.isLate ? "Late" : "On time",
   },
   { accessorKey: "score", header: "Score" },
   { id: "actions", header: "Grading" },
@@ -147,7 +140,7 @@ async function saveGrade() {
   saving.value = true;
   try {
     await store.grade(
-      { courseId, assignmentId, user: user.value },
+      { courseId, assignmentId },
       selected.value.id,
       {
         score: Number(score.value),

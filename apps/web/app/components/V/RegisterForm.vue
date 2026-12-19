@@ -29,9 +29,22 @@
                      type="password"
                      autocomplete="new-password"
                      required
+                     minlength="8"
                      class="w-full"
                   />
                </UFormField>
+
+               <UFormField label="I am a" name="role" required>
+                  <URadioGroup
+                     v-model="state.role"
+                     orientation="horizontal"
+                     :items="roles"
+                  />
+               </UFormField>
+
+               <p v-if="errorMessage" role="alert" class="text-sm text-error">
+                  {{ errorMessage }}
+               </p>
 
                <UButton
                   block
@@ -39,6 +52,7 @@
                   variant="solid"
                   color="primary"
                   class="mt-4"
+                  :loading="loading"
                   >Register</UButton
                >
 
@@ -58,9 +72,9 @@
 
             <p class="text-center mt-4">
                Already have an account?
-               <a class="text-link text-info" href="/account/login">
+               <NuxtLink class="text-link text-info" :to="{ path: '/account/login', query: $route.query }">
                   log in here
-               </a>
+               </NuxtLink>
             </p>
          </div>
       </UPageCard>
@@ -68,7 +82,17 @@
 </template>
 
 <script setup lang="ts">
-const state = reactive({ email: "", password: "" });
+defineProps<{ loading?: boolean; errorMessage?: string }>();
+
+const roles = [
+   { label: "Student", value: "student" },
+   { label: "Teacher", value: "teacher" },
+];
+const state = reactive<{ email: string; password: string; role: "student" | "teacher" }>({
+   email: "",
+   password: "",
+   role: "student",
+});
 const emit = defineEmits<{
    submit: [credentials: typeof state];
    googleSignUp: [];

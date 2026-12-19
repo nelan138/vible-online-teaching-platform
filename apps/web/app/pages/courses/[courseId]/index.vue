@@ -69,7 +69,10 @@
           <UButton
             v-if="user.role === 'student'"
             icon="lucide:file-plus"
-            label="Submit file(s)"
+            label="Submit file"
+            :disabled="filesByAssignment.has(assignment.id) || submitting"
+            :loading="submitting && pickedAssignment === assignment.id"
+            @click="pickSubmission(assignment.id)"
           />
 
           <template v-if="user.role === 'teacher'">
@@ -131,12 +134,30 @@
             "
           >
             <VFile :file="filesByAssignment.get(assignment.id)!" />
+
+            <UButton
+              icon="lucide:undo-2"
+              label="Withdraw submission"
+              color="neutral"
+              variant="outline"
+              :disabled="submitting"
+              @click="withdraw(assignment.id)"
+            />
           </div>
         </template>
 
         <VFile v-for="file in assignment.files" :key="file.id" :file="file" />
       </VContentCard>
     </template>
+
+    <input
+      ref="fileInput"
+      type="file"
+      class="hidden"
+      tabindex="-1"
+      :accept="ACCEPTED_EXTENSIONS"
+      @change="onFilePicked"
+    >
   </UPage>
 </template>
 
@@ -172,15 +193,62 @@ const deadline = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "short",
   timeZone: "UTC",
 });
-const filesByAssignment = computed(
-  () =>
-    new Map(
-      studentSubmissionStore.studentSubmissions.map((row) => [
-        row.assignmentId,
-        row.attachment,
-      ]),
-    ),
+const submissionsByAssignment = computed(
+  () => new Map(studentSubmissionStore.studentSubmissions.map((row) => [row.assignmentId, row])),
 );
+const filesByAssignment = computed(
+  () => new Map([...submissionsByAssignment.value].map(([id, row]) => [id, row.attachment])),
+);
+
+/* BR-06: the server re-checks the type and the 20 MiB limit (NFR-08). */
+const ACCEPTED_EXTENSIONS = ".pdf,.docx,.pptx,.xlsx,.zip,.png,.jpg,.jpeg";
+const toast = useToast();
+const fileInput = useTemplateRef<HTMLInputElement>("fileInput");
+const pickedAssignment = ref<string | null>(null);
+const submitting = ref(false);
+
+function pickSubmission(assignmentId: string) {
+  pickedAssignment.value = assignmentId;
+  fileInput.value?.click();
+}
+
+async function onFilePicked(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  const assignmentId = pickedAssignment.value;
+  input.value = "";
+  if (!file || !assignmentId) return;
+  submitting.value = true;
+  try {
+    await studentSubmissionStore.add({ assignmentId, attachment: file });
+    toast.add({ title: "Submission received", description: file.name });
+  } catch (error) {
+    toast.add({
+      title: "Could not submit the file",
+      description: error instanceof Error ? error.message : undefined,
+      color: "error",
+    });
+  } finally {
+    submitting.value = false;
+  }
+}
+
+async function withdraw(assignmentId: string) {
+  const submission = submissionsByAssignment.value.get(assignmentId);
+  if (!submission) return;
+  submitting.value = true;
+  try {
+    await studentSubmissionStore.delete(submission.id);
+  } catch (error) {
+    toast.add({
+      title: "Could not withdraw the submission",
+      description: error instanceof Error ? error.message : undefined,
+      color: "error",
+    });
+  } finally {
+    submitting.value = false;
+  }
+}
 
 /* *** */
 
@@ -236,7 +304,7 @@ const navLinks = computed(() => {
 if (user.role === "teacher") {
   await teacherCoursesStore.load(user.id);
 } else {
-  studentSubmissionStore.loadForStudent(user.id);
+  await studentSubmissionStore.loadForStudent(user.id);
   await studentEnrollmentsStore.load(user.id);
 }
 

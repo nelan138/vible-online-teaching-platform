@@ -67,7 +67,6 @@
 import { useDialogSubmit } from "~/composables/useDialogSubmit";
 import VPostDiscussionModal from "~/components/V/PostDiscussionModal.vue";
 
-definePageMeta({ middleware: "authenticate-user" });
 
 const route = useRoute();
 const user = route.meta.user;
@@ -90,7 +89,7 @@ function openPostDiscussion() {
       status,
       async onSubmit(body) {
          const posted = await submit(() => discussion.add({
-            courseId: course.id, userId: user.id, parentPostId: null, body,
+            courseId: course.id, parentPostId: null, body,
          }));
          if (posted) modal.close();
       },
