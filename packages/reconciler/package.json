@@ -1,0 +1,25 @@
+{
+  "name": "@vible/reconciler",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@vible/db": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250715.0",
+    "@types/pg": "^8.23.1",
+    "@vible/config": "workspace:*",
+    "eslint": "^9.22.0",
+    "pg": "^8.23.1",
+    "typescript": "^5.8.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.175.0"
+  }
+}
