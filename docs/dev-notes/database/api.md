@@ -1,4 +1,4 @@
-These notes describe frontend operations. Store inputs can include route parameters and browser `File` objects. See the [HTTP routes](../backend-api.md#routes) and [validation schemas](../../../shared/schemas.ts) for request formats. See the [shared record types](../../../shared/types) and [database constraints](schema.md).
+These notes describe frontend operations. Store inputs can include route parameters and browser `File` objects. See the [HTTP routes](../backend-api.md#routes) and [validation schemas](../../../src/web/shared/schemas.ts) for request formats. See the [shared record types](../../../src/web/shared/types) and [database constraints](schema.md).
 
 ## Create a course
 
@@ -646,4 +646,4 @@ These notes describe frontend operations. Store inputs can include route paramet
 
 ## Sign in with email
 
-`POST /api/auth/login` takes `{ email, password }` and returns `{ user: User }`. Both endpoints set session and refresh cookies. See the [user record](../../../shared/types/user.ts).
+`POST /api/auth/login` takes `{ email, password }` and returns `{ user: User }`. Both endpoints set session and refresh cookies. See the [user record](../../../src/web/shared/types/user.ts).

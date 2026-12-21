@@ -4,7 +4,9 @@ This original plan records the implementation goals for phases 3–5. Some propo
 
 ## Current project layout
 
-The original workspace plan in [ADR-005](../design/adr/ADR-005-monorepo-pnpm-workspaces.md) has been superseded. Nuxt serves the UI from `app/` and the API from `server/`. Both use `shared/` directly. A scheduled Cloudflare Worker in `workers/reconciler/` imports the same database client and schema. All commands run from the repository root.
+The original workspace plan in [ADR-005](../design/adr/ADR-005-monorepo-pnpm-workspaces.md) has been superseded. Run all web commands from [src/web/](../../src/web/). Application paths below are relative to this directory.
+
+Nuxt serves the UI from `app/` and the API from `server/`. Both use `shared/` directly. A scheduled Cloudflare Worker in `workers/reconciler/` imports the same database client and schema.
 
 ## Phase 3 — Database & Object Storage Foundation (`ADR-002`, `ADR-003`, `ADR-004`, `schema.md`)
 

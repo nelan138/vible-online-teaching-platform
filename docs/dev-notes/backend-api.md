@@ -1,6 +1,6 @@
 # Backend API
 
-Nuxt serves the [routes](../../server/api) under `/api`. [Services](../../server/services) enforce business rules and use the [database client](../../server/db/client.ts). The UI and server share [response types](../../shared/types), [input schemas](../../shared/schemas.ts) and [auth constants](../../shared/auth.ts).
+Nuxt serves the [routes](../../src/web/server/api) under `/api`. [Services](../../src/web/server/services) enforce business rules and use the [database client](../../src/web/server/db/client.ts). The UI and server share [response types](../../src/web/shared/types), [input schemas](../../src/web/shared/schemas.ts) and [auth constants](../../src/web/shared/auth.ts).
 
 ## Conventions
 
@@ -8,7 +8,7 @@ Nuxt serves the [routes](../../server/api) under `/api`. [Services](../../server
 - **CSRF:** every non-`GET/HEAD/OPTIONS` request needs `X-Requested-With: XMLHttpRequest`, no `Sec-Fetch-Site` other than `same-origin`, and an `Origin` (or `Referer`) equal to `NUXT_PUBLIC_APP_ORIGIN`. No CORS headers are ever sent.
 - **Errors:** `{ statusCode, statusMessage, data: { code } }`. Codes the client uses: `REFRESH_RACE` (retry refresh once), `SESSION_REVOKED` (go to login), `VALIDATION_FAILED` (`data.issues`), `DEADLINE_PASSED`, `ALREADY_SUBMITTED`, `EMAIL_TAKEN`, `ALREADY_REQUESTED`, `NOT_PENDING`, `HAS_REPLIES`, `INVALID_ATTACHMENT`.
 - **401 vs 403 vs 404:** 401 = no or revoked session; 403 = signed in but not allowed (wrong role, not the owner, not an approved member); 404 = the id does not exist.
-- **Session checks** depend on the route. Reads can trust the access token until expiry. Services use the helpers in [access.ts](../../server/services/access.ts) to check the token version for protected writes.
+- **Session checks** depend on the route. Reads can trust the access token until expiry. Services use the helpers in [access.ts](../../src/web/server/services/access.ts) to check the token version for protected writes.
 - **Uploads** are raw-body `PUT` with `Content-Type`, `Content-Length` and `X-File-Name` (percent-encoded).
 
 ## Routes
@@ -41,10 +41,10 @@ Download access: material and assignment files go to the owner and approved stud
 - **Password hashing is `bcryptjs`, cost 12.** Argon2id WASM cannot compile at runtime on Workers. Its CPU time on a deployed Free-plan Worker has **not** been measured yet (ADR-003 section 6); that needs a deployment.
 - **Notifications have no `title` column,** so the title is derived from `type`.
 - **Content has no `type` column,** so the API always returns `type: "material"`.
-- **Orphaned files** from deleted courses, items and assignments are left to the [nightly Worker](../../workers/reconciler/index.ts).
+- **Orphaned files** from deleted courses, items and assignments are left to the [nightly Worker](../../src/web/workers/reconciler/index.ts).
 
 ## Testing
 
-Follow the [local setup](../../README.md#local-development) first. Use `pnpm test` for unit tests and `pnpm test:db` for the constraints and cleanup queries against disposable PostgreSQL.
+Follow the [local setup](../../README.md#local-development) first. From `src/web/`, use `pnpm test` for unit tests and `pnpm test:db` for the constraints and cleanup queries against disposable PostgreSQL.
 
-With `pnpm dev` running in a separate terminal, run `pnpm test:e2e`. The [HTTP suite](../../test/api.e2e.test.ts) defaults to `http://localhost:3000`. It registers real accounts and writes files to the local R2 emulator. One test waits 31 seconds to cross the refresh reuse window.
+With `pnpm dev` running in a separate terminal, run `pnpm test:e2e`. The [HTTP suite](../../src/web/test/api.e2e.test.ts) defaults to `http://localhost:3000`. It registers real accounts and writes files to the local R2 emulator. One test waits 31 seconds to cross the refresh reuse window.

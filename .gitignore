@@ -1,13 +1,14 @@
-# Nuxt dev/build outputs
+# Nuxt and Cloudflare build output under src/web/
 .output
 .data
 .nuxt
 .nitro
 .cache
-dist
+/src/web/dist/
 
 # Local Cloudflare / Wrangler secrets
 .dev.vars
+.dev.vars.*
 
 # Node dependencies
 node_modules

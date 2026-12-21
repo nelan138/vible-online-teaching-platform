@@ -1,6 +1,6 @@
 # Frontend integration & verification (Phase 5)
 
-The Nuxt UI lives in [app](../../app) next to the [API](../../server/api). Both use [shared response types](../../shared/types). The Pinia stores fetch data from the running API.
+The Nuxt UI lives in [app](../../src/web/app) next to the [API](../../src/web/server/api). Both use [shared response types](../../src/web/shared/types). The Pinia stores fetch data from the running API.
 
 ## Client auth (`ADR-003`)
 
@@ -28,7 +28,7 @@ UI additions: **Join course** dialog (student), **Submit file** and **Withdraw s
 
 ## Verification
 
-Run [the root checks](../../README.md#checks) from the repository root. Unit tests cover client refresh logic and redirect handling. The HTTP suite covers sessions, access control, file validation and course workflows. The duplicate submission test can fail before writing a file, so it does not prove compensation after a database failure.
+Run [the checks](../../README.md#checks) from `src/web/`. Unit tests cover client refresh logic and redirect handling. The HTTP suite covers sessions, access control, file validation and course workflows. The duplicate submission test can fail before writing a file, so it does not prove compensation after a database failure.
 
 ### Earlier manual checks
 
@@ -45,7 +45,7 @@ The following observations were recorded during Phase 5.
 This needs a deployed Worker, so it is **not done**. What can be said locally:
 
 - **Password hashing is the problem.** `bcryptjs` at cost 12 takes about **430 ms of CPU per hash or verify** in Node (10 runs, 406–468 ms). The Workers Free plan allows 10 ms of CPU per request. A login or registration will very likely be cut off there. `ADR-003` §6 already flagged this. Options: the Workers Paid plan (30 s CPU limit), or a native-speed KDF through Web Crypto at a cost that meets `NFR-07`. Decide after a deployed measurement.
-- **Bundle:** `dist/_worker.js` is about 1 MiB gzipped (Free-plan limit: 3 MiB).
+- **Bundle:** `src/web/dist/_worker.js` is about 1 MiB gzipped (Free-plan limit: 3 MiB).
 - **SSR:** the signed-in app is client-rendered, so server CPU for those pages is the API only. Only the account pages and `/` are server-rendered.
 - **20 MiB upload:** production uses `FixedLengthStream` where available. Local emulation can buffer uploads. Worker CPU cost remains unmeasured. The local test passes in the e2e suite.
 
