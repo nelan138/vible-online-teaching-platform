@@ -1,6 +1,7 @@
 declare module "vue-router" {
    interface RouteMeta {
       user: User;
+      teacherOnly?: boolean;
    }
 }
 
@@ -21,14 +22,25 @@ export default defineNuxtRouteMiddleware(async (to) => {
       probed.value = true;
       try {
          user.value = await $api<User>("/api/auth/me");
-      } catch {
-         // The shared refresh runs once; only then do we give up (ADR-003).
-         await $refreshSession();
+      } catch (error) {
+         if (error instanceof ApiError && error.statusCode === 401) {
+            try {
+               await $refreshSession();
+            } catch (refreshError) {
+               // A failed background probe must leave the login and registration forms available.
+               if (!isPublic) throw refreshError;
+            }
+         } else if (!isPublic) {
+            throw error;
+         }
       }
    }
 
    if (user.value) {
       if (to.path.startsWith("/account/")) return navigateTo(safeRedirect(to.query.redirect));
+      if (to.meta.teacherOnly && user.value.role !== "teacher") {
+         return navigateTo(`/courses/${to.params.courseId}`, { replace: true });
+      }
       to.meta.user = user.value;
       return;
    }

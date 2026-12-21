@@ -1,11 +1,15 @@
+import { beginLoad } from "../utils/latestLoad";
 type NewPost = { courseId: string; parentPostId: string | null; body: string; isAnnouncement?: boolean };
 
 const useCourseDiscussionStore = defineStore("course-discussion", {
    state: () => ({ courseId: null as string | null, posts: [] as DiscussionPost[] }),
    actions: {
       async load(courseId: string) {
+         const current = beginLoad(this);
+         this.posts = [];
          this.courseId = courseId;
-         this.posts = await useApi()<DiscussionPost[]>(`/api/courses/${courseId}/posts`);
+         const rows = await useApi()<DiscussionPost[]>(`/api/courses/${courseId}/posts`);
+         if (current()) this.posts = rows;
       },
 
       async add({ courseId, ...params }: NewPost) {

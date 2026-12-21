@@ -1,3 +1,4 @@
+import { beginLoad } from "../utils/latestLoad";
 type NewCourse = Pick<Course, "name" | "description">;
 
 const useTeacherCoursesStore = defineStore("teacher-courses", {
@@ -5,8 +6,11 @@ const useTeacherCoursesStore = defineStore("teacher-courses", {
    actions: {
       /** The server lists the signed-in teacher's courses; `teacherId` only labels the cache. */
       async load(teacherId: string) {
+         const current = beginLoad(this);
+         if (this.teacherId !== teacherId) this.courses = [];
          this.teacherId = teacherId;
-         this.courses = await useApi()<Course[]>("/api/courses");
+         const rows = await useApi()<Course[]>("/api/courses");
+         if (current()) this.courses = rows;
       },
 
       async add(params: NewCourse) {

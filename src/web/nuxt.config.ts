@@ -26,7 +26,7 @@ export default defineNuxtConfig({
       include: ["../scripts/**/*.ts", "../drizzle.config.ts", "../vitest.config.ts"],
     },
     serverTsConfig: {
-      include: ["../workers/**/*.ts", "../test/**/*.ts"],
+      include: ["../workers/**/*.ts", "../test/*.ts", "../test/db/**/*.ts"],
     },
     tsConfig: {
       compilerOptions: {

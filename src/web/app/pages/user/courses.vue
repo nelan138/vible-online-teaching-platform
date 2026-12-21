@@ -31,7 +31,12 @@
       </div>
     </div>
 
-    <div ref="grid" class="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+    <p v-if="loading" role="status">Loading courses…</p>
+    <div v-else-if="loadError" class="space-y-3" role="alert">
+      <p class="text-error">{{ loadError }}</p>
+      <UButton label="Retry" @click="loadCourses" />
+    </div>
+    <div v-else ref="grid" class="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
       <div v-for="card in cards" :key="card.key" class="relative min-w-0">
         <VCourseCard
           :inert="!!mode"
@@ -66,8 +71,8 @@
       </div>
     </div>
 
-    <div v-if="!mode" ref="actions">
-      <VDropdownMenu>
+    <div v-if="!mode && !loading && !loadError" ref="actions">
+      <VDropdownMenu v-model:open="menuOpen">
         <template v-if="user.role === 'teacher'">
           <UButton
             icon="lucide:trash"
@@ -125,12 +130,14 @@ const studentEnrollmentsStore = useStudentEnrollmentsStore();
 
 const user: User = route.meta.user;
 const overlay = useOverlay();
+const menuOpen = ref(false);
 const { mode, selectedIds, select, start, cancel } = useItemSelection();
 const grid = useTemplateRef<HTMLElement>("grid");
 const actions = useTemplateRef<HTMLElement>("actions");
 let closeDialog: (() => void) | undefined;
 
 async function startPicking(selectionMode: "single" | "multiple") {
+  menuOpen.value = false;
   start(selectionMode);
   await nextTick();
   grid.value?.querySelector<HTMLButtonElement>("[data-course-picker]")?.focus();
@@ -203,34 +210,38 @@ function openDeleteCourses() {
 /* *** */
 
 function openAddCourse() {
+  menuOpen.value = false;
   const modal = overlay.create(VAddCourseModal, { destroyOnClose: true });
   const { status, submit } = useDialogSubmit("Could not create the course.");
-  modal.open({
+  const dialog = modal.open({
     status,
     async onSubmit(course) {
       if (await submit(() => teacherCoursesStore.add(course))) {
-        modal.close();
+        if (closeDialog === modal.close) modal.close();
       }
     },
   });
+  void showDialog(dialog.result, modal.close);
 }
 
 function openJoinCourse() {
+  menuOpen.value = false;
   const modal = overlay.create(VJoinCourseModal, { destroyOnClose: true });
   const { status, submit } = useDialogSubmit("Could not send the request.");
-  modal.open({
+  const dialog = modal.open({
     status,
     async onSubmit(inviteCode) {
       if (await submit(() => studentEnrollmentsStore.add(user.id, inviteCode))) {
-        modal.close();
+        if (closeDialog === modal.close) modal.close();
       }
     },
   });
+  void showDialog(dialog.result, modal.close);
 }
 
 type Card = {
   key: string;
-  to: string;
+  to?: string;
   title: string;
   description?: string;
   author: { name: string };
@@ -243,8 +254,21 @@ const statusColors = {
   rejected: "error",
 } satisfies Record<Enrollment["status"], BadgeProps["color"]>;
 
-if (user.role === "teacher") await teacherCoursesStore.load(user.id);
-else await studentEnrollmentsStore.load(user.id);
+const loading = ref(false);
+const loadError = ref("");
+async function loadCourses() {
+  loading.value = true;
+  loadError.value = "";
+  try {
+    if (user.role === "teacher") await teacherCoursesStore.load(user.id);
+    else await studentEnrollmentsStore.load(user.id);
+  } catch (error) {
+    loadError.value = error instanceof Error ? error.message : "Could not load courses.";
+  } finally {
+    loading.value = false;
+  }
+}
+void loadCourses();
 
 const cards = computed<Card[]>(() => {
   if (user.role === "teacher") {
@@ -259,7 +283,7 @@ const cards = computed<Card[]>(() => {
 
   return studentEnrollmentsStore.enrollments.map((enrollment) => ({
     key: enrollment.courseId,
-    to: `/courses/${enrollment.courseId}`,
+    to: enrollment.status === "approved" ? `/courses/${enrollment.courseId}` : undefined,
     title: enrollment.courseName,
     description: enrollment.description,
     author: { name: enrollment.teacherName },

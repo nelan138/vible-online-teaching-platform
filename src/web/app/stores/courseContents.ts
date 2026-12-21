@@ -1,3 +1,4 @@
+import { beginLoad } from "../utils/latestLoad";
 type NewContent = { courseId: string; name: string; description: string; files: File[] };
 type ContentChanges = Partial<Pick<Content, "name" | "description">> & { files?: File[] };
 
@@ -5,8 +6,11 @@ const useCourseContentsStore = defineStore("course-contents", {
    state: () => ({ courseId: null as string | null, contents: [] as Content[] }),
    actions: {
       async load(courseId: string) {
+         const current = beginLoad(this);
+         this.contents = [];
          this.courseId = courseId;
-         this.contents = await useApi()<Content[]>(`/api/courses/${courseId}/contents`);
+         const rows = await useApi()<Content[]>(`/api/courses/${courseId}/contents`);
+         if (current()) this.contents = rows;
       },
 
       async add(params: NewContent) {
@@ -32,10 +36,12 @@ const useCourseContentsStore = defineStore("course-contents", {
 
       async removeAttachments(id: string, fileIds: string[]) {
          const courseId = this.courseIdOf(id);
-         for (const fileId of fileIds) {
+         for (const fileId of new Set(fileIds)) {
+            const item = this.contents.find(row => row.id === id);
+            if (!item?.files.some(file => file.id === fileId)) continue;
             await useApi()(`/api/courses/${courseId}/contents/${id}/attachments/${fileId}`, { method: "DELETE" });
+            item.files = item.files.filter(file => file.id !== fileId);
          }
-         await this.load(courseId);
       },
 
       async delete(id: string) {

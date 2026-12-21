@@ -7,16 +7,24 @@
       :to="`/courses/${courseId}#assignment-${assignmentId}`"
     />
 
-    <section class="py-6" aria-labelledby="submissions-heading">
+    <div v-if="loadError" class="space-y-3 py-6" role="alert">
+      <p class="text-error">{{ loadError }}</p>
+      <UButton label="Retry" @click="loadSubmissions" />
+    </div>
+    <p v-else-if="!assignment" role="status">Loading submissions…</p>
+    <section v-else class="py-6" aria-labelledby="submissions-heading">
       <h2 id="submissions-heading" class="text-heading-2">
         {{ assignment.name }}
       </h2>
 
       <UTable :data="rows" :columns="columns" empty="No submissions yet">
         <template #file-cell="{ row }">
-          <span class="block max-w-xs whitespace-normal wrap-anywhere">{{
-            row.original.attachment.name
-          }}</span>
+          <VFile
+            :file="row.original.attachment"
+            :downloading="downloading.has(row.original.attachment.id)"
+            class="max-w-xs whitespace-normal"
+            @download="download"
+          />
         </template>
 
         <template #submittedAt-cell="{ row }">
@@ -51,7 +59,9 @@
             <UInput
               v-model.number="score"
               type="number"
-              step="any"
+              min="0"
+              max="9999.99"
+              step="0.01"
               required
               autofocus
             />
@@ -84,12 +94,23 @@
 <script setup lang="ts">
 import type { TableColumn } from "@nuxt/ui";
 
-definePageMeta({ key: (route) => route.path });
+definePageMeta({ teacherOnly: true, key: (route) => route.path });
 const route = useRoute();
 const courseId = String(route.params.courseId);
 const assignmentId = String(route.params.assignmentId);
 const store = useAssignmentSubmissionsStore();
-const assignment = await store.load({ courseId, assignmentId });
+const { download, downloading } = useFileDownload();
+const assignment = ref<Assignment>();
+const loadError = ref("");
+async function loadSubmissions() {
+  loadError.value = "";
+  try {
+    assignment.value = await store.load({ courseId, assignmentId });
+  } catch (error) {
+    loadError.value = error instanceof Error ? error.message : "Could not load submissions.";
+  }
+}
+void loadSubmissions();
 const rows = computed(() =>
   store.assignmentId === assignmentId
     ? [...store.submissions].sort(

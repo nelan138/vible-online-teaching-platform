@@ -3,7 +3,13 @@
       <UIcon :name="fileIcon" class="size-6 shrink-0" aria-hidden="true" />
 
       <div class="flex min-w-0 flex-1 flex-col gap-1">
-         <span class="wrap-anywhere hover:text-link hover:cursor-pointer">{{ file.name }}</span>
+         <button
+            type="button"
+            class="cursor-pointer text-start text-link wrap-anywhere underline disabled:cursor-wait"
+            :disabled="downloading"
+            :aria-busy="downloading"
+            @click="emit('download', file)"
+         >{{ file.name }}</button>
 
          <USeparator />
       </div>
@@ -11,7 +17,8 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ file: Content["files"][number] }>();
+const props = defineProps<{ file: Attachment; downloading?: boolean }>();
+const emit = defineEmits<{ download: [file: Attachment] }>();
 
 const iconsByMimeType: Record<string, string> = {
    "application/zip": "lucide:file-archive",

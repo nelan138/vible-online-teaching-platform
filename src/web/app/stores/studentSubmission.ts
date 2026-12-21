@@ -1,3 +1,4 @@
+import { beginLoad } from "../utils/latestLoad";
 type NewSubmission = { assignmentId: string; attachment: File };
 
 const useStudentSubmissionStore = defineStore("student-submission", {
@@ -10,14 +11,19 @@ const useStudentSubmissionStore = defineStore("student-submission", {
    }),
    actions: {
       async loadForStudent(studentId: string) {
+         const current = beginLoad(this);
+         if (this.listedStudentId !== studentId) this.studentSubmissions = [];
          this.listedStudentId = studentId;
-         this.studentSubmissions = await useApi()<Submission[]>("/api/submissions");
+         const rows = await useApi()<Submission[]>("/api/submissions");
+         if (current()) this.studentSubmissions = rows;
       },
 
       async load(assignmentId: string, studentId: string) {
          this.assignmentId = assignmentId;
          this.studentId = studentId;
-         this.submission = (await useApi()<Submission | null>(`/api/assignments/${assignmentId}/submissions/me`)) ?? null;
+         this.submission = null;
+         const row = (await useApi()<Submission | null>(`/api/assignments/${assignmentId}/submissions/me`)) ?? null;
+         if (this.assignmentId === assignmentId && this.studentId === studentId) this.submission = row;
       },
 
       /** One request stores the file and the rows (NFR-06); the server enforces BR-07 and BR-09. */

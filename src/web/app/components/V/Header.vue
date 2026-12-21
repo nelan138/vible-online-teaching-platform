@@ -1,7 +1,9 @@
 <template>
    <UHeader :title="title" to="/">
       <template #right>
-         <UButton icon="lucide:bell" aria-label="Notifications" />
+         <ClientOnly>
+            <UButton v-if="signedIn" icon="i-lucide-bell" to="/user/notifications" aria-label="Notifications" />
+         </ClientOnly>
 
          <UColorModeButton />
 
@@ -31,6 +33,9 @@
       </template>
 
       <UNavigationMenu :items="navigationItems" variant="link" />
+      <template #body>
+         <UNavigationMenu :items="navigationItems" orientation="vertical" variant="link" />
+      </template>
    </UHeader>
 </template>
 
@@ -63,7 +68,8 @@ const navigationItems = computed<NavigationMenuItem[]>(() => [
    },
    {
       label: "Notifications",
-      disabled: true,
+      to: "/user/notifications",
+      active: isActive("/user/notifications"),
    },
    {
       label: "Profile",

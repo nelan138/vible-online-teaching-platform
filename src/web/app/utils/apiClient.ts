@@ -40,7 +40,7 @@ export type Fetcher = <T>(url: string, options?: Record<string, unknown>) => Pro
  * refresh once, and the original request is then retried once.
  * `/api/auth/*` is never retried, and a revoked session goes straight to sign-in.
  */
-export function createApiClient(fetcher: Fetcher, onUser: (user: unknown) => void) {
+export function createApiClient(fetcher: Fetcher, onUser: (user: unknown) => boolean | void) {
    async function send<T>(url: string, options?: Record<string, unknown>): Promise<T> {
       try {
          return await fetcher<T>(url, options);
@@ -55,10 +55,12 @@ export function createApiClient(fetcher: Fetcher, onUser: (user: unknown) => voi
       inflight ??= (async () => {
          for (let attempt = 0; attempt < 2; attempt++) {
             try {
-               onUser((await send<{ user: unknown }>("/api/auth/refresh", { method: "POST" })).user);
-               return true;
+               const { user } = await send<{ user: unknown }>("/api/auth/refresh", { method: "POST" });
+               // A different account may have signed in from another tab. Never replay its predecessor's request.
+               return onUser(user) !== false;
             } catch (error) {
                if (error instanceof ApiError && error.code === ERROR_CODES.REFRESH_RACE && attempt === 0) continue;
+               if (!(error instanceof ApiError) || error.statusCode !== 401) throw error;
                onUser(null);
                return false;
             }
@@ -74,13 +76,20 @@ export function createApiClient(fetcher: Fetcher, onUser: (user: unknown) => voi
       try {
          return await send<T>(url, options);
       } catch (error) {
-         const retryable = error instanceof ApiError
-            && error.statusCode === 401
-            && error.code !== ERROR_CODES.SESSION_REVOKED
-            && !url.startsWith("/api/auth/");
-         if (!retryable) throw error;
-         if (await refresh()) return send<T>(url, options);
-         throw error;
+         if (!(error instanceof ApiError) || error.statusCode !== 401 || url.startsWith("/api/auth/")) {
+            throw error;
+         }
+         if (error.code === ERROR_CODES.SESSION_REVOKED) {
+            onUser(null);
+            throw error;
+         }
+         if (!await refresh()) throw error;
+         try {
+            return await send<T>(url, options);
+         } catch (retryError) {
+            if (retryError instanceof ApiError && retryError.statusCode === 401) onUser(null);
+            throw retryError;
+         }
       }
    }
 

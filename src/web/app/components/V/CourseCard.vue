@@ -10,7 +10,8 @@
       :authors="[{ name: 'Teacher: ' + author.name, to: author.to }]"
    >
       <template #title>
-         <NuxtLink :to="to" class="text-link">{{ title }}</NuxtLink>
+         <NuxtLink v-if="to" :to="to" class="text-link">{{ title }}</NuxtLink>
+         <span v-else>{{ title }}</span>
       </template>
 
       <template v-if="$slots.footer" #footer>
@@ -24,7 +25,7 @@ import type { BadgeProps } from "@nuxt/ui";
 
 defineProps<{
    title: string;
-   to: string;
+   to?: string;
    description?: string;
    badge?: BadgeProps;
    image?: string;

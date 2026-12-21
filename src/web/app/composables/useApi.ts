@@ -1,3 +1,5 @@
+import { fileExtension, findUploadType } from "#shared/upload";
+
 /** `$fetch` with the CSRF header, one shared refresh on 401 and readable errors. */
 export function useApi() {
    return useNuxtApp().$api;
@@ -8,11 +10,14 @@ export function useApi() {
  * `Content-Length` from the `File`; the name travels percent-encoded.
  */
 export function uploadFile<T>(url: string, file: File) {
+   const mimeType = !file.type || file.type === "application/octet-stream"
+      ? findUploadType(fileExtension(file.name))?.mimeTypes[0] ?? "application/octet-stream"
+      : file.type;
    return useApi()<T>(url, {
       method: "PUT",
       body: file,
       headers: {
-         "Content-Type": file.type || "application/octet-stream",
+         "Content-Type": mimeType,
          "X-File-Name": encodeURIComponent(file.name),
       },
    });

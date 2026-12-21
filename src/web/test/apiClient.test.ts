@@ -116,4 +116,34 @@ describe("createApiClient", () => {
     await expect(createApiClient(forbidden, vi.fn()).api("/api/courses")).rejects.toMatchObject({ statusCode: 403 });
     expect(forbidden).toHaveBeenCalledTimes(1);
   });
+
+  it("clears the current user when a protected request is revoked", async () => {
+    const onUser = vi.fn();
+    const fetcher = vi.fn().mockRejectedValue(fetchError(401, "SESSION_REVOKED"));
+    await expect(createApiClient(fetcher, onUser).api("/api/courses")).rejects.toMatchObject({ statusCode: 401 });
+    expect(onUser).toHaveBeenCalledWith(null);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not replay writes across account switches", async () => {
+    const fetcher = vi.fn().mockRejectedValueOnce(fetchError(401)).mockResolvedValueOnce(ok);
+    const { api } = createApiClient(fetcher, () => false);
+    await expect(api("/api/courses", { method: "POST" })).rejects.toMatchObject({ statusCode: 401 });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("preserves the current user when refresh fails temporarily", async () => {
+    const onUser = vi.fn();
+    const fetcher = vi.fn().mockRejectedValueOnce(fetchError(401)).mockRejectedValueOnce(fetchError(503));
+    await expect(createApiClient(fetcher, onUser).api("/api/courses")).rejects.toMatchObject({ statusCode: 503 });
+    expect(onUser).not.toHaveBeenCalled();
+  });
+
+  it("clears the session when the retried request also returns 401", async () => {
+    const onUser = vi.fn();
+    const fetcher = vi.fn().mockRejectedValueOnce(fetchError(401)).mockResolvedValueOnce(ok).mockRejectedValueOnce(fetchError(401));
+    await expect(createApiClient(fetcher, onUser).api("/api/courses")).rejects.toMatchObject({ statusCode: 401 });
+    expect(onUser).toHaveBeenLastCalledWith(null);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  });
 });

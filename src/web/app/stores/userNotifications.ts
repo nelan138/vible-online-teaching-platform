@@ -1,3 +1,4 @@
+import { beginLoad } from "../utils/latestLoad";
 import type { Notification } from "#shared/types/notification";
 
 const useUserNotificationsStore = defineStore("user-notifications", {
@@ -5,7 +6,10 @@ const useUserNotificationsStore = defineStore("user-notifications", {
    actions: {
       /** The server lists the signed-in user's notifications. */
       async load() {
-         this.notifications = await useApi()<Notification[]>("/api/notifications");
+         const current = beginLoad(this);
+         this.notifications = [];
+         const rows = await useApi()<Notification[]>("/api/notifications");
+         if (current()) this.notifications = rows;
       },
 
       async delete(id: string) {

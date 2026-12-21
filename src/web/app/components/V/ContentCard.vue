@@ -2,7 +2,7 @@
   <UCard class="overflow-hidden" :ui="{ body: 'p-0 sm:p-0' }">
     <UCollapsible :default-open="true">
       <template #default="{ open }">
-        <div class="flex items-center gap-4 px-4 py-4 sm:px-6">
+        <div class="flex flex-wrap items-center gap-4 px-4 py-4 sm:px-6">
           <UButton
             icon="lucide:chevron-right"
             :ui="{
@@ -17,7 +17,7 @@
             color="primary"
           />
 
-          <div class="flex-1">
+          <div class="min-w-0 flex-1 wrap-anywhere">
             <h2 class="text-xl font-bold">{{ title }}</h2>
 
             <p v-if="open" class="text-muted">{{ description }}</p>
@@ -25,7 +25,7 @@
 
           <div
             v-if="$slots['header-actions']"
-            class="flex items-center gap-4"
+            class="flex flex-wrap items-center gap-2"
             @click.stop
           >
             <slot name="header-actions" />

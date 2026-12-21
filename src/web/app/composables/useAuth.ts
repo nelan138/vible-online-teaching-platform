@@ -16,13 +16,10 @@ export function useAuth() {
    }
 
    async function logout() {
-      try {
-         await api("/api/auth/logout", { method: "POST" });
-      } finally {
-         user.value = null;
-         clearNuxtState();
-         await navigateTo("/account/login");
-      }
+      await api("/api/auth/logout", { method: "POST" });
+      user.value = null;
+      // A fresh app prevents cached records from surviving an account switch.
+      await navigateTo("/account/login", { external: true, replace: true });
    }
 
    return { user, login, register, logout };

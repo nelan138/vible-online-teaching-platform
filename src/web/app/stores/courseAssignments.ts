@@ -1,3 +1,4 @@
+import { beginLoad } from "../utils/latestLoad";
 type NewAssignment = {
    courseId: string; name: string; description: string; dueDate: string; allowLate: boolean; files: File[];
 };
@@ -14,8 +15,11 @@ const useCourseAssignmentsStore = defineStore("course-assignments", {
    state: () => ({ courseId: null as string | null, assignments: [] as Assignment[] }),
    actions: {
       async load(courseId: string) {
+         const current = beginLoad(this);
+         this.assignments = [];
          this.courseId = courseId;
-         this.assignments = await useApi()<Assignment[]>(`/api/courses/${courseId}/assignments`);
+         const rows = await useApi()<Assignment[]>(`/api/courses/${courseId}/assignments`);
+         if (current()) this.assignments = rows;
       },
 
       async add({ courseId, files, ...params }: NewAssignment) {
@@ -47,10 +51,12 @@ const useCourseAssignmentsStore = defineStore("course-assignments", {
 
       async removeAttachments(id: string, fileIds: string[]) {
          const courseId = this.courseIdOf(id);
-         for (const fileId of fileIds) {
+         for (const fileId of new Set(fileIds)) {
+            const item = this.assignments.find(row => row.id === id);
+            if (!item?.files.some(file => file.id === fileId)) continue;
             await useApi()(`/api/courses/${courseId}/assignments/${id}/attachments/${fileId}`, { method: "DELETE" });
+            item.files = item.files.filter(file => file.id !== fileId);
          }
-         await this.load(courseId);
       },
 
       async delete(id: string) {

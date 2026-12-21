@@ -1,117 +1,78 @@
 <template>
-  <UPage>
-    <template #left>
-      <UPageAside>
-        <UContentNavigation
-          :navigation="navLinks"
-          :collapsible="false"
-          variant="link"
-          highlight
-          class="px-8"
-        />
-      </UPageAside>
-    </template>
-
-    <template #right>
-      <UPageAside />
-    </template>
-
-    <UTable :data="store.enrollments" :columns="columns">
+  <section aria-labelledby="participants">
+    <h1 id="participants" class="text-heading-1">Participants</h1>
+    <p v-if="loading" role="status">Loading participants…</p>
+    <div v-else-if="loadError" role="alert" class="space-y-3">
+      <p class="text-error">{{ loadError }}</p>
+      <UButton label="Retry" @click="loadRoster" />
+    </div>
+    <UTable v-else :data="store.enrollments" :columns="columns" empty="No enrollment requests yet.">
       <template #actions-cell="{ row }">
-        <UDropdownMenu
-          :items="actionsFor(row.original)"
-          :content="{ align: 'end' }"
-        >
-          <UButton icon="lucide:ellipsis-vertical" />
+        <UDropdownMenu :items="actionsFor(row.original)" :content="{ align: 'end' }">
+          <UButton
+            icon="i-lucide-ellipsis-vertical"
+            :aria-label="`Actions for ${row.original.studentName}`"
+            :disabled="busy.has(row.original.studentId)"
+          />
         </UDropdownMenu>
       </template>
     </UTable>
-  </UPage>
+  </section>
 </template>
 
 <script setup lang="ts">
 import type { TableColumn } from "@nuxt/ui";
 
-const route = useRoute();
+definePageMeta({ teacherOnly: true });
+const courseId = String(useRoute().params.courseId);
 const store = useCourseEnrollmentsStore();
-const details = useCourseDetailsStore();
-const columns = computed<TableColumn<Enrollment>[]>(() => [
+const toast = useToast();
+const busy = reactive(new Set<string>());
+const loading = ref(false);
+const loadError = ref("");
+const columns: TableColumn<Enrollment>[] = [
   { accessorKey: "studentName", header: "Student" },
   { accessorKey: "studentEmail", header: "Email" },
   { accessorKey: "status", header: "Enrollment status" },
-  ...(route.meta.user.id === details.course?.teacherId
-    ? [{ id: "actions", header: "Actions" }]
-    : []),
-]);
+  { id: "actions", header: "Actions" },
+];
+
+async function loadRoster() {
+  loading.value = true;
+  loadError.value = "";
+  try {
+    await store.load(courseId);
+  } catch (error) {
+    loadError.value = error instanceof Error ? error.message : "Could not load participants.";
+  } finally {
+    loading.value = false;
+  }
+}
 
 function actionsFor(row: Enrollment) {
-  const { courseId, studentId } = row;
+  const { studentId } = row;
+  async function run(action: "approve" | "reject" | "delete") {
+    if (busy.has(studentId)) return;
+    busy.add(studentId);
+    try {
+      await store[action](courseId, studentId);
+    } catch (error) {
+      toast.add({
+        title: "Could not update enrollment",
+        description: error instanceof Error ? error.message : undefined,
+        color: "error",
+      });
+    } finally {
+      busy.delete(studentId);
+    }
+  }
   return row.status === "pending"
     ? [
-        {
-          label: "Approve",
-          onSelect: () => store.approve(courseId, studentId),
-        },
-        { label: "Reject", onSelect: () => store.reject(courseId, studentId) },
+        { label: "Approve", onSelect: () => run("approve") },
+        { label: "Reject", onSelect: () => run("reject") },
       ]
-    : [{ label: "Remove", onSelect: () => store.delete(courseId, studentId) }];
+    : [{ label: "Remove", onSelect: () => run("delete") }];
 }
 
-watch(
-  () => route.params.courseId,
-  (id) => {
-    if (typeof id === "string") store.load(id);
-  },
-  { immediate: true },
-);
-
-const user = route.meta.user;
-const teacherCoursesStore = useTeacherCoursesStore();
-const studentEnrollmentsStore = useStudentEnrollmentsStore();
-
-if (user.role === "teacher") {
-  await teacherCoursesStore.load(user.id);
-} else {
-  await studentEnrollmentsStore.load(user.id);
-}
-
-const courseLinks = computed(() => {
-  if (user.role === "teacher") {
-    return teacherCoursesStore.courses.map((course) => ({
-      title: course.name,
-      path: `/courses/${course.id}`,
-    }));
-  }
-
-  return studentEnrollmentsStore.enrollments
-    .filter((enrollment) => enrollment.status === "approved")
-    .map((enrollment) => ({
-      title: enrollment.courseName,
-      path: `/courses/${enrollment.courseId}`,
-    }));
-});
-
-const navLinks = computed(() => {
-  const path = `/courses/${route.params.courseId}`;
-  return [
-    {
-      title: "Current course",
-      path,
-      children: [
-        { title: "Content", path, exact: true },
-        { title: "Participants", path: `${path}/roster` },
-        { title: "Forum", path: `${path}/forum` },
-      ],
-    },
-    { title: "Explore", path: "/user/courses", children: courseLinks.value },
-    {
-      title: "Go back",
-      path: "/user/dashboard",
-      children: [
-        { title: "Dashboard", path: "/user/dashboard" },
-        { title: "My courses", path: "/user/courses" },
-      ],
-    },
-  ].filter((group) => group.children.length > 0);
-});
+void loadRoster();
 </script>

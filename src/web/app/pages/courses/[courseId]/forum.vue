@@ -1,23 +1,11 @@
 <template>
-  <UPage>
-    <template #left>
-      <UPageAside>
-        <UContentNavigation
-          :navigation="navLinks"
-          :collapsible="false"
-          variant="link"
-          highlight
-          class="px-8"
-        />
-      </UPageAside>
-    </template>
-
-    <template #right>
-      <UPageAside />
-    </template>
-
-    <div class="w-full">
-      <template v-if="canParticipate">
+  <div>
+    <p v-if="loading" role="status" class="py-6">Loading discussions…</p>
+    <div v-else-if="loadError" class="py-6 space-y-3" role="alert">
+      <p class="text-error">{{ loadError }}</p>
+      <UButton label="Retry" @click="loadPosts" />
+    </div>
+    <div v-else>
         <form
           v-if="composing"
           class="space-y-3 border-b border-default py-5"
@@ -26,6 +14,7 @@
           <UFormField label="New post">
             <UTextarea
               v-model="postBody"
+              :disabled="saving"
               autofocus
               autoresize
               :rows="3"
@@ -72,6 +61,7 @@
                 thread.userName
               }}</span>
 
+              <UBadge v-if="thread.isAnnouncement" label="Announcement" />
               <span aria-hidden="true">·</span>
 
               <time
@@ -125,6 +115,7 @@
                 <UFormField label="Add a comment">
                   <UTextarea
                     v-model="replyBody"
+                    :disabled="saving"
                     required
                     autoresize
                     class="w-full"
@@ -151,50 +142,35 @@
             </div>
           </article>
         </div>
-      </template>
-
-      <p v-else class="py-6 text-muted">
-        This forum is available to the course teacher and approved students.
-      </p>
     </div>
-  </UPage>
+  </div>
 </template>
 
 <script setup lang="ts">
 const route = useRoute();
 const user = route.meta.user;
-const teacherCoursesStore = useTeacherCoursesStore();
-const studentEnrollmentsStore = useStudentEnrollmentsStore();
+const courseId = String(route.params.courseId);
 const discussion = useCourseDiscussionStore();
+const loading = ref(false);
+const loadError = ref("");
 
-if (user.role === "teacher") {
-  await teacherCoursesStore.load(user.id);
-} else {
-  await studentEnrollmentsStore.load(user.id);
-}
-
-const courseLinks = computed(() => {
-  if (user.role === "teacher") {
-    return teacherCoursesStore.courses.map((course) => ({
-      title: course.name,
-      path: `/courses/${course.id}`,
-    }));
+async function loadPosts() {
+  loading.value = true;
+  loadError.value = "";
+  try {
+    await discussion.load(courseId);
+  } catch (cause) {
+    loadError.value = cause instanceof Error ? cause.message : "Could not load discussions.";
+  } finally {
+    loading.value = false;
   }
+}
+void loadPosts();
 
-  return studentEnrollmentsStore.enrollments
-    .filter((enrollment) => enrollment.status === "approved")
-    .map((enrollment) => ({
-      title: enrollment.courseName,
-      path: `/courses/${enrollment.courseId}`,
-    }));
-});
-
-const courseId = computed(() => String(route.params.courseId));
-const canParticipate = computed(() =>
-  courseLinks.value.some((link) => link.path === `/courses/${courseId.value}`),
-);
 const composing = computed(() => user.role === "student" && route.query.compose === "post");
 function closeComposer() {
+  postBody.value = "";
+  error.value = null;
   const query = { ...route.query };
   delete query.compose;
   return navigateTo({ path: route.path, query }, { replace: true });
@@ -216,17 +192,6 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 function formatDate(date: string) {
   return dateFormat.format(new Date(date)) + " UTC";
 }
-
-watch(
-  [courseId, canParticipate],
-  ([id, allowed]) => {
-    postBody.value = "";
-    openReply(null);
-    error.value = null;
-    if (allowed) void discussion.load(id);
-  },
-  { immediate: true },
-);
 
 const threads = computed(() => {
   const children = new Map<string | null, DiscussionPost[]>();
@@ -255,8 +220,8 @@ function openReply(parentId: string | null) {
 async function publish(parentId: string | null) {
   const draft = parentId === null ? postBody : replyBody;
   const body = draft.value.trim();
-  if (!canParticipate.value || saving.value || !body) return;
-  const id = courseId.value;
+  if (saving.value || !body) return;
+  const id = courseId;
   saving.value = true;
   error.value = null;
   try {
@@ -265,12 +230,12 @@ async function publish(parentId: string | null) {
       parentPostId: parentId,
       body,
     });
-    if (courseId.value === id) {
+    if (route.params.courseId === id && route.path.endsWith("/forum")) {
       draft.value = "";
       if (parentId === null) await closeComposer();
     }
   } catch (cause) {
-    if (courseId.value === id)
+    if (route.params.courseId === id && route.path.endsWith("/forum"))
       error.value = {
         parentId,
         message:
@@ -282,28 +247,4 @@ async function publish(parentId: string | null) {
     saving.value = false;
   }
 }
-
-const navLinks = computed(() => {
-  const path = `/courses/${route.params.courseId}`;
-  return [
-    {
-      title: "Current course",
-      path,
-      children: [
-        { title: "Content", path, exact: true },
-        { title: "Participants", path: `${path}/roster` },
-        { title: "Forum", path: `${path}/forum` },
-      ],
-    },
-    { title: "Explore", path: "/user/courses", children: courseLinks.value },
-    {
-      title: "Go back",
-      path: "/user/dashboard",
-      children: [
-        { title: "Dashboard", path: "/user/dashboard" },
-        { title: "My courses", path: "/user/courses" },
-      ],
-    },
-  ].filter((group) => group.children.length > 0);
-});
 </script>
