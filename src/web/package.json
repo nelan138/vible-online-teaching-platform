@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "nuxt dev",
+    "local": "bash scripts/local.sh",
     "build": "nuxt build",
     "preview": "wrangler pages dev --port 3000",
     "postinstall": "nuxt prepare",
