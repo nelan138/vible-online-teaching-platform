@@ -25,8 +25,8 @@ export default defineEventHandler(async (event) => {
     });
     setResponseStatus(event, 201);
     return file;
-  } catch {
-    deleteOnFailure((p) => event.waitUntil(p), getR2Bucket(event), key);
+  } catch (error) {
+    if (uploadWriteRejected(error)) deleteOnFailure((p) => event.waitUntil(p), getR2Bucket(event), key);
     throw apiError(500, "UPLOAD_FAILED", "The file could not be saved. Please retry.");
   }
 });

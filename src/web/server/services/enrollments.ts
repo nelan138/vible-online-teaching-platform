@@ -1,7 +1,7 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "../db/client";
-import { courses, enrollments, notifications, users } from "../db/schema";
+import { courses, enrollments, users } from "../db/schema";
 import type { SessionUser } from "#shared/auth";
 import type { Enrollment } from "#shared/types/enrollment";
 import { assertSessionCurrent, getCourseAccess, requireOwner } from "./access";
@@ -104,28 +104,24 @@ export async function reviewEnrollment(
   status: "approved" | "rejected",
 ): Promise<Enrollment> {
   const course = requireOwner(await getCourseAccess(db, user, courseId, { checkVersion: true }));
-  const [updated] = await db
-    .update(enrollments)
-    .set({ status, decidedAt: sql`now()` })
-    .where(
-      and(
-        eq(enrollments.courseId, courseId),
-        eq(enrollments.studentId, studentId),
-        eq(enrollments.status, "pending"),
-      ),
-    )
-    .returning({ studentId: enrollments.studentId });
-  if (!updated) {
-    await getOne(db, courseId, studentId); // 404 when there is no such request
-    throw conflict("NOT_PENDING", "This request has already been decided.");
-  }
-  await db.insert(notifications).values({
-    userId: studentId,
-    courseId,
-    type: status === "approved" ? "enrollment_approved" : "enrollment_rejected",
-    body: `Your request to join "${course.title}" was ${status}.`,
-  });
-  return getOne(db, courseId, studentId);
+  // The notification is driven by RETURNING, so only the winning decision sends one.
+  const [notice, [row]] = await db.batch([
+    db.execute(sql`
+      WITH decided AS (
+        UPDATE enrollments SET status = ${status}, decided_at = now()
+        WHERE course_id = ${courseId} AND student_id = ${studentId} AND status = 'pending'
+        RETURNING student_id, course_id
+      )
+      INSERT INTO notifications (user_id, course_id, type, body)
+      SELECT student_id, course_id,
+        ${status === "approved" ? "enrollment_approved" : "enrollment_rejected"},
+        ${`Your request to join "${course.title}" was ${status}.`}
+      FROM decided RETURNING user_id`),
+    baseQuery(db).where(and(eq(enrollments.courseId, courseId), eq(enrollments.studentId, studentId))).limit(1),
+  ]);
+  if (!row) throw notFound("Enrollment");
+  if (!notice.rows.length) throw conflict("NOT_PENDING", "This request has already been decided.");
+  return toDto(row);
 }
 
 /** FR-03B / BR-04: removal revokes access immediately (access is read from this table). */

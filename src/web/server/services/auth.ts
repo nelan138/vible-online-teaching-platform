@@ -4,7 +4,6 @@ import { refreshTokens, users } from "../db/schema";
 import {
   REFRESH_RACE_WINDOW_SECONDS,
   REFRESH_TOKEN_TTL_SECONDS,
-  type UserRole,
 } from "#shared/auth";
 import type { User } from "#shared/types/user";
 import type { LoginInput, RegisterInput } from "#shared/schemas";
@@ -34,18 +33,13 @@ export async function hashRefreshToken(raw: string): Promise<string> {
   return bytesToHex(new Uint8Array(digest));
 }
 
-async function issueSession(
-  db: Db,
-  user: { id: string; role: UserRole; tokenVersion: number },
-  secret: string,
-): Promise<IssuedSession> {
+async function newRefreshToken() {
   const refreshToken = generateRefreshToken();
-  await db.insert(refreshTokens).values({
-    userId: user.id,
+  return {
+    refreshToken,
     tokenHash: await hashRefreshToken(refreshToken),
     expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000),
-  });
-  return { accessToken: await signAccessToken(user, secret), refreshToken };
+  };
 }
 
 export async function register(
@@ -54,17 +48,20 @@ export async function register(
   secret: string,
 ): Promise<{ user: User } & IssuedSession> {
   const passwordHash = await hashPassword(input.password);
-  let row;
+  const row = {
+    id: crypto.randomUUID(),
+    email: input.email,
+    name: input.name ?? input.email.split("@")[0]!,
+    role: input.role,
+    tokenVersion: 1,
+  };
+  const accessToken = await signAccessToken(row, secret);
+  const { refreshToken, tokenHash, expiresAt } = await newRefreshToken();
   try {
-    [row] = await db
-      .insert(users)
-      .values({
-        email: input.email,
-        passwordHash,
-        name: input.name ?? input.email.split("@")[0]!,
-        role: input.role,
-      })
-      .returning();
+    await db.batch([
+      db.insert(users).values({ ...row, passwordHash }),
+      db.insert(refreshTokens).values({ userId: row.id, tokenHash, expiresAt }),
+    ]);
   } catch (e) {
     // BR-01: unique on lower(email).
     if (pgErrorCode(e) === PG_UNIQUE_VIOLATION) {
@@ -72,8 +69,7 @@ export async function register(
     }
     throw e;
   }
-  if (!row) throw apiError(500, "INTERNAL", "Could not create the account.");
-  return { user: toUserDto(row), ...(await issueSession(db, row, secret)) };
+  return { user: toUserDto(row), accessToken, refreshToken };
 }
 
 export async function login(
@@ -89,7 +85,10 @@ export async function login(
   const ok = await verifyPassword(input.password, row?.passwordHash ?? null);
   // One message for "no such account" and "wrong password" (no enumeration).
   if (!row || !ok) throw apiError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
-  return { user: toUserDto(row), ...(await issueSession(db, row, secret)) };
+  const accessToken = await signAccessToken(row, secret);
+  const { refreshToken, tokenHash, expiresAt } = await newRefreshToken();
+  await db.insert(refreshTokens).values({ userId: row.id, tokenHash, expiresAt });
+  return { user: toUserDto(row), accessToken, refreshToken };
 }
 
 export type RefreshResult =
@@ -110,23 +109,29 @@ export async function refreshSession(
   if (!rawToken) return { ok: false, reason: "invalid" };
   const tokenHash = await hashRefreshToken(rawToken);
 
-  // Rotate atomically: only one of two concurrent requests gets a row back.
-  const [rotated] = await db
-    .update(refreshTokens)
-    .set({ revokedAt: sql`now()` })
-    .where(
-      and(
-        eq(refreshTokens.tokenHash, tokenHash),
-        isNull(refreshTokens.revokedAt),
-        sql`${refreshTokens.expiresAt} > now()`,
-      ),
-    )
-    .returning({ userId: refreshTokens.userId });
+  // Both writes roll back if the replacement cannot be saved. Only the winning
+  // request gets a row, and a losing tab follows the existing race check below.
+  const next = await newRefreshToken();
+  const rotated = db.$with("rotated", { userId: refreshTokens.userId }).as(sql`
+    UPDATE refresh_tokens SET revoked_at = now()
+    WHERE token_hash = ${tokenHash} AND revoked_at IS NULL AND expires_at > now()
+    RETURNING user_id`);
+  const replacement = db.$with("replacement", { userId: refreshTokens.userId }).as(sql`
+    INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+    SELECT user_id, ${next.tokenHash}, ${next.expiresAt.toISOString()} FROM rotated
+    RETURNING user_id`);
+  const [user] = await db.with(rotated, replacement)
+    .select({ id: users.id, name: users.name, email: users.email, role: users.role, tokenVersion: users.tokenVersion })
+    .from(users)
+    .innerJoin(replacement, eq(users.id, replacement.userId));
 
-  if (rotated) {
-    const [user] = await db.select().from(users).where(eq(users.id, rotated.userId)).limit(1);
-    if (!user) return { ok: false, reason: "invalid" };
-    return { ok: true, user: toUserDto(user), ...(await issueSession(db, user, secret)) };
+  if (user) {
+    return {
+      ok: true,
+      user: toUserDto(user),
+      accessToken: await signAccessToken(user, secret),
+      refreshToken: next.refreshToken,
+    };
   }
 
   const [old] = await db

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { attachments, notifications, submissions, users } from "../db/schema";
+import { attachments, submissions, users } from "../db/schema";
 import type { SessionUser } from "#shared/auth";
 import type { Assignment } from "#shared/types/assignment";
 import type { Submission } from "#shared/types/submission";
@@ -59,12 +59,6 @@ function baseQuery(db: Db) {
     .innerJoin(attachments, eq(attachments.id, submissions.attachmentId));
 }
 
-async function getById(db: Db, submissionId: string): Promise<Submission> {
-  const [row] = await baseQuery(db).where(eq(submissions.id, submissionId)).limit(1);
-  if (!row) throw notFound("Submission");
-  return toDto(row);
-}
-
 /** FR-05B: the signed-in student's submission for one assignment, or null. */
 export async function getOwnSubmission(
   db: Db,
@@ -88,30 +82,24 @@ export async function listOwnSubmissions(db: Db, user: SessionUser): Promise<Sub
   return rows.map(toDto);
 }
 
-export interface SubmitContext {
-  assignmentId: string;
-  courseId: string;
-  dueAt: Date;
-  allowLate: boolean;
-}
-
-/**
- * Everything that can be decided before the file is streamed (so a rejected
- * request never uploads anything): role, enrollment, deadline, BR-09.
- */
-export async function authorizeSubmit(
-  db: Db,
-  user: SessionUser,
-  assignmentId: string,
-  now = new Date(),
-): Promise<SubmitContext> {
+async function checkSubmissionAccess(db: Db, user: SessionUser, assignmentId: string, now: Date) {
   const assignment = await getAssignmentRow(db, assignmentId);
   const access = await getCourseAccess(db, user, assignment.courseId, { checkVersion: true });
   if (access.relation !== "student") {
     throw forbidden("Only students enrolled in this course can submit.");
   }
   assertDeadlineAllows(assignment, now, "submit");
+  return assignment;
+}
 
+/** Reject known failures before streaming any bytes to R2. */
+export async function authorizeSubmit(
+  db: Db,
+  user: SessionUser,
+  assignmentId: string,
+  now = new Date(),
+): Promise<void> {
+  await checkSubmissionAccess(db, user, assignmentId, now);
   const [existing] = await db
     .select({ id: submissions.id })
     .from(submissions)
@@ -120,12 +108,6 @@ export async function authorizeSubmit(
   if (existing) {
     throw conflict("ALREADY_SUBMITTED", "Remove your current submission before submitting again.");
   }
-  return {
-    assignmentId,
-    courseId: assignment.courseId,
-    dueAt: assignment.dueAt,
-    allowLate: assignment.allowLate,
-  };
 }
 
 /** BR-07: after the deadline, submitting and removing both need late submissions on. */
@@ -145,33 +127,30 @@ function assertDeadlineAllows(
   }
 }
 
-/**
- * Records a submission after its file reached R2. The attachment row and the
- * submission row commit together in one batch. The caller deletes the object
- * if this throws. The deadline is re-checked here against the time the upload
- * finished, which is the authoritative moment (FR-05C).
- */
+/** Recheck membership and the current deadline when the upload finishes (FR-05C). */
 export async function recordSubmission(
   db: Db,
   user: SessionUser,
-  ctx: SubmitContext,
+  assignmentId: string,
   file: { id: string; storageKey: string; fileName: string; mimeType: string; sizeBytes: number },
   now = new Date(),
 ): Promise<Submission> {
-  assertDeadlineAllows(ctx, now, "submit");
+  const assignment = await checkSubmissionAccess(db, user, assignmentId, now);
   const submissionId = crypto.randomUUID();
   try {
-    await db.batch([
+    const [, , [row]] = await db.batch([
       db.insert(attachments).values({ ...file, uploaderId: user.id }),
       db.insert(submissions).values({
         id: submissionId,
-        assignmentId: ctx.assignmentId,
+        assignmentId,
         studentId: user.id,
         attachmentId: file.id,
         submittedAt: now,
-        isLate: now > ctx.dueAt,
+        isLate: now > assignment.dueAt,
       }),
+      baseQuery(db).where(eq(submissions.id, submissionId)).limit(1),
     ]);
+    return toDto(row!);
   } catch (e) {
     // BR-09: two requests raced past the pre-check.
     if (pgErrorCode(e) === PG_UNIQUE_VIOLATION) {
@@ -179,7 +158,6 @@ export async function recordSubmission(
     }
     throw e;
   }
-  return getById(db, submissionId);
 }
 
 /**
@@ -249,19 +227,21 @@ export async function gradeSubmission(
   const assignment = await getAssignmentRow(db, assignmentId);
   requireOwner(await getCourseAccess(db, user, assignment.courseId, { checkVersion: true }));
 
-  const [updated] = await db
-    .update(submissions)
-    .set({ score: String(input.score), feedback: input.feedback, gradedAt: sql`now()` })
-    .where(and(eq(submissions.id, submissionId), eq(submissions.assignmentId, assignmentId)))
-    .returning({ studentId: submissions.studentId });
-  if (!updated) throw notFound("Submission");
-
-  await db.insert(notifications).values({
-    userId: updated.studentId,
-    courseId: assignment.courseId,
-    type: "submission_graded",
-    body: `Your submission for "${assignment.title}" was graded.`,
-  });
-  return getById(db, submissionId);
+  const [notice, [row]] = await db.batch([
+    db.execute(sql`
+      WITH graded AS (
+        UPDATE submissions
+        SET score = ${input.score}, feedback = ${input.feedback}, graded_at = now()
+        WHERE id = ${submissionId} AND assignment_id = ${assignmentId}
+        RETURNING student_id
+      )
+      INSERT INTO notifications (user_id, course_id, type, body)
+      SELECT student_id, ${assignment.courseId}, 'submission_graded',
+        ${`Your submission for "${assignment.title}" was graded.`}
+      FROM graded RETURNING user_id`),
+    baseQuery(db).where(eq(submissions.id, submissionId)).limit(1),
+  ]);
+  if (!notice.rows.length || !row) throw notFound("Submission");
+  return toDto(row);
 }
 

@@ -613,6 +613,8 @@ describe("API end to end", () => {
       const write = await old.req("POST", "/api/enrollments", { json: { inviteCode: ctx.inviteCode } });
       expect(write.status).toBe(401);
       expect(write.body.data.code).toBe("SESSION_REVOKED");
+      expect(old.cookie("vible_session")).toBeUndefined();
+      expect((await old.req("GET", "/api/auth/me")).status).toBe(401);
     }, 60_000);
 
     it("logout revokes the refresh token and clears the cookies", async () => {

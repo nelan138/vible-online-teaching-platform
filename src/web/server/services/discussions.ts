@@ -62,31 +62,26 @@ export async function createPost(
     if (!parent || parent.courseId !== courseId) throw notFound("Parent post");
   }
 
-  const [created] = await db
-    .insert(discussionPosts)
-    .values({
+  const id = crypto.randomUUID();
+  const [, [row]] = await db.batch([
+    db.insert(discussionPosts).values({
+      id,
       courseId,
       authorId: user.id,
       parentId: input.parentPostId,
       body: input.body,
       isAnnouncement: input.isAnnouncement,
-    })
-    .returning({ id: discussionPosts.id });
-
-  if (input.isAnnouncement) {
-    // One notification per approved student, in one statement.
-    await db.execute(sql`
+    }),
+    db.select(postColumns)
+      .from(discussionPosts)
+      .innerJoin(users, eq(users.id, discussionPosts.authorId))
+      .where(eq(discussionPosts.id, id))
+      .limit(1),
+    ...(input.isAnnouncement ? [db.execute(sql`
       INSERT INTO notifications (user_id, course_id, type, body)
-      SELECT student_id, ${courseId}, 'announcement', ${`New announcement in "${course.title}".`}
-      FROM enrollments WHERE course_id = ${courseId} AND status = 'approved'`);
-  }
-
-  const [row] = await db
-    .select(postColumns)
-    .from(discussionPosts)
-    .innerJoin(users, eq(users.id, discussionPosts.authorId))
-    .where(eq(discussionPosts.id, created!.id))
-    .limit(1);
+      SELECT student_id, course_id, 'announcement', ${`New announcement in "${course.title}".`}
+      FROM enrollments WHERE course_id = ${courseId} AND status = 'approved'`)] : []),
+  ]);
   return toDto(row!);
 }
 

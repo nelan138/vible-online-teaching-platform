@@ -1,3 +1,5 @@
+import { isError } from "h3";
+import { pgErrorCode } from "./errors";
 import {
   MAX_SIGNATURE_LENGTH,
   MAX_UPLOAD_BYTES,
@@ -186,10 +188,15 @@ export async function uploadToR2(
 }
 
 /**
- * Best-effort compensating delete (ADR-004 section 2). Call it when the
- * database write fails after `uploadToR2` succeeded. It never throws; the
- * nightly reconciler catches anything it misses.
+ * Only compensate a definite rejection. A transport error or a failed response
+ * conversion can happen after commit, so let reconciliation inspect those keys.
  */
+export function uploadWriteRejected(error: unknown): boolean {
+  if (isError(error)) return error.statusCode >= 400 && error.statusCode < 500;
+  return /^23[0-9A-Z]{3}$/.test(pgErrorCode(error) ?? ""); // Postgres integrity constraint violation
+}
+
+/** Best-effort removal after a rejected upload or a committed withdrawal. */
 export function deleteOnFailure(
   waitUntil: (promise: Promise<unknown>) => void,
   r2: R2Like,

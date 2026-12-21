@@ -44,7 +44,13 @@ export interface StorePort {
   ): Promise<AttachmentRef[]>;
 }
 
+export interface ScanPosition {
+  objectKey?: string;
+  attachmentId?: string;
+}
+
 export interface ReconcileOptions {
+  resume?: ScanPosition;
   now?: Date;
   /** Anything younger than this is left alone, so in-flight uploads survive. */
   minAgeMs?: number;
@@ -54,6 +60,7 @@ export interface ReconcileOptions {
 }
 
 export interface ReconcileReport {
+  next: ScanPosition;
   orphanObjectsDeleted: number;
   unreferencedAttachmentsDeleted: number;
   objectsScanned: number;
@@ -74,9 +81,12 @@ export async function reconcile(
   const now = options.now ?? new Date();
   const batchSize = options.batchSize ?? 500;
   const maxPages = options.maxPages ?? 10;
-  const cutoff = new Date(now.getTime() - (options.minAgeMs ?? DAY_MS));
+  const minAgeMs = options.minAgeMs ?? DAY_MS;
+  if (!Number.isSafeInteger(minAgeMs) || minAgeMs < 0) throw new Error("Invalid minAgeMs");
+  const cutoff = new Date(now.getTime() - minAgeMs);
 
   const report: ReconcileReport = {
+    next: { ...options.resume },
     orphanObjectsDeleted: 0,
     unreferencedAttachmentsDeleted: 0,
     objectsScanned: 0,
@@ -115,19 +125,18 @@ export async function reconcile(
       const deleted = await store.deleteUnreferenced(
         candidates.map((c) => c.id),
       );
+      report.unreferencedAttachmentsDeleted += deleted.length;
       if (deleted.length > 0) {
         await bucket.delete(deleted.map((d) => d.storageKey));
       }
-      report.unreferencedAttachmentsDeleted += deleted.length;
       // Nothing deleted means the same candidates would come back forever.
       if (deleted.length === 0 || candidates.length < batchSize) return;
     }
   }
 
   async function removeOrphanObjects() {
-    let cursor: string | undefined;
     for (let page = 0; page < maxPages; page++) {
-      const result = await bucket.list(cursor, batchSize);
+      const result = await bucket.list(report.next.objectKey, batchSize);
       report.objectsScanned += result.objects.length;
       const old = result.objects.filter((o) => o.uploaded < cutoff);
       if (old.length > 0) {
@@ -138,15 +147,17 @@ export async function reconcile(
           report.orphanObjectsDeleted += orphans.length;
         }
       }
-      cursor = result.cursor;
-      if (cursor === undefined) return;
+      if (result.cursor === undefined) {
+        delete report.next.objectKey;
+        return;
+      }
+      report.next.objectKey = result.cursor;
     }
   }
 
   async function findMissingObjects() {
-    let afterId: string | undefined;
     for (let page = 0; page < maxPages; page++) {
-      const rows = await store.attachmentsPage(cutoff, afterId, batchSize);
+      const rows = await store.attachmentsPage(cutoff, report.next.attachmentId, batchSize);
       report.attachmentsScanned += rows.length;
       for (let i = 0; i < rows.length; i += EXISTS_CONCURRENCY) {
         const chunk = rows.slice(i, i + EXISTS_CONCURRENCY);
@@ -158,8 +169,11 @@ export async function reconcile(
         });
       }
       const last = rows[rows.length - 1];
-      if (!last || rows.length < batchSize) return;
-      afterId = last.id;
+      if (!last || rows.length < batchSize) {
+        delete report.next.attachmentId;
+        return;
+      }
+      report.next.attachmentId = last.id;
     }
   }
 }

@@ -9,13 +9,13 @@ export default defineEventHandler(async (event) => {
   const assignmentId = uuidParam(event, "assignmentId");
   const db = useDb(event);
   // Every check that does not need the body runs before any byte is read.
-  const ctx = await authorizeSubmit(db, user, assignmentId);
+  await authorizeSubmit(db, user, assignmentId);
 
   const id = crypto.randomUUID();
   const key = submissionFileKey(assignmentId, user.id, id);
   const stored = await streamUpload(event, key);
   try {
-    const submission = await recordSubmission(db, user, ctx, {
+    const submission = await recordSubmission(db, user, assignmentId, {
       id,
       storageKey: key,
       fileName: stored.fileName,
@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 201);
     return submission;
   } catch (e) {
-    deleteOnFailure((p) => event.waitUntil(p), getR2Bucket(event), key);
+    if (uploadWriteRejected(e)) deleteOnFailure((p) => event.waitUntil(p), getR2Bucket(event), key);
     throw e;
   }
 });

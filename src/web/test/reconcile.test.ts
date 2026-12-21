@@ -17,7 +17,7 @@ function fakeBucket(objects: Record<string, Date>) {
   const port: BucketPort = {
     async list(cursor, limit) {
       const keys = [...map.keys()].sort();
-      const start = cursor ? keys.indexOf(cursor) + 1 : 0;
+      const start = cursor ? keys.filter(key => key <= cursor).length : 0;
       const slice = keys.slice(start, start + limit);
       const last = slice[slice.length - 1];
       return {
@@ -180,6 +180,36 @@ describe("reconcile", () => {
     });
     expect(r.attachmentsScanned).toBe(7);
     expect(r.missingObjects).toHaveLength(7);
+  });
+
+  it("resumes both scans past a full page of healthy files, then wraps around", async () => {
+    const b = fakeBucket({ "k/a": old, "k/b": old, "k/orphan": old });
+    const s = fakeStore([row("a"), row("b"), row("gone")]);
+    const options = { now: NOW, batchSize: 2, maxPages: 1 };
+    const first = await reconcile(b.port, s.port, options);
+    expect(first.missingObjects).toEqual([]);
+    expect(b.deleted).toEqual([]);
+    const second = await reconcile(b.port, s.port, { ...options, resume: first.next });
+    expect(second.missingObjects.map(r => r.id)).toEqual(["gone"]);
+    expect(b.deleted).toEqual(["k/orphan"]);
+    expect(second.next).toEqual({});
+  });
+
+  it("counts a removed database row even when R2 deletion fails", async () => {
+    const b = fakeBucket({});
+    b.port.delete = async () => { throw new Error("offline"); };
+    const s = fakeStore([row("a", { referenced: false })]);
+    const report = await reconcile(b.port, s.port, { now: NOW });
+    expect(report.errors).toEqual(["unreferenced attachments: offline"]);
+    expect(report.unreferencedAttachmentsDeleted).toBe(1);
+  });
+
+  it("rejects invalid grace periods before deleting anything", async () => {
+    const b = fakeBucket({ "k/new": fresh });
+    for (const minAgeMs of [-1, NaN, Infinity]) {
+      await expect(reconcile(b.port, fakeStore([]).port, { now: NOW, minAgeMs })).rejects.toThrow("minAgeMs");
+    }
+    expect(b.deleted).toEqual([]);
   });
 
   it("keeps going when one phase fails and reports the error", async () => {

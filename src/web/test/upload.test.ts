@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { MAX_UPLOAD_BYTES } from "#shared/upload";
-import { UploadError, deleteOnFailure, uploadToR2, type R2Like } from "../server/utils/upload";
+import { conflict } from "../server/utils/errors";
+import { UploadError, deleteOnFailure, uploadWriteRejected, uploadToR2, type R2Like } from "../server/utils/upload";
 
 const PDF = [0x25, 0x50, 0x44, 0x46, 0x2d]; // %PDF-
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -265,5 +266,18 @@ describe("deleteOnFailure", () => {
     r2.delete.mockRejectedValueOnce(new Error("boom"));
     deleteOnFailure((p) => pending.push(p), r2, "k");
     await expect(Promise.all(pending)).resolves.toBeDefined();
+  });
+});
+
+describe("upload cleanup", () => {
+  it("preserves the object when the commit result is unknown", () => {
+    expect(uploadWriteRejected(new TypeError("Failed to fetch"))).toBe(false);
+    expect(uploadWriteRejected({ cause: { code: "08006" } })).toBe(false);
+    expect(uploadWriteRejected(new Error("Could not decode return value"))).toBe(false);
+  });
+
+  it("permits cleanup after a rejected submission or a constraint failure", () => {
+    expect(uploadWriteRejected(conflict("ALREADY_SUBMITTED", "Duplicate"))).toBe(true);
+    expect(uploadWriteRejected({ cause: { code: "23503" } })).toBe(true);
   });
 });
