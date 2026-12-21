@@ -1,0 +1,250 @@
+<template>
+  <div>
+    <p v-if="loading" role="status" class="py-6">Loading discussions…</p>
+    <div v-else-if="loadError" class="py-6 space-y-3" role="alert">
+      <p class="text-error">{{ loadError }}</p>
+      <UButton label="Retry" @click="loadPosts" />
+    </div>
+    <div v-else>
+        <form
+          v-if="composing"
+          class="space-y-3 border-b border-default py-5"
+          @submit.prevent="publish(null)"
+        >
+          <UFormField label="New post">
+            <UTextarea
+              v-model="postBody"
+              :disabled="saving"
+              autofocus
+              autoresize
+              :rows="3"
+              required
+              class="w-full"
+            />
+          </UFormField>
+
+          <p
+            v-if="error && error.parentId === null"
+            role="alert"
+            class="text-sm text-error"
+          >
+            {{ error.message }}
+          </p>
+
+          <div class="flex justify-end gap-2">
+            <UButton
+              label="Cancel"
+              :disabled="saving"
+              @click="closeComposer"
+            />
+
+            <UButton
+              type="submit"
+              label="Post"
+              color="primary"
+              variant="solid"
+              :disabled="saving || !postBody.trim()"
+            />
+          </div>
+        </form>
+
+        <p v-if="!threads.length" class="py-8 text-muted">
+          No discussions yet.
+        </p>
+
+        <div class="divide-y divide-default">
+          <article v-for="thread in threads" :key="thread.id" class="py-4">
+            <header
+              class="flex flex-wrap items-baseline gap-x-2 text-xs text-muted"
+            >
+              <span class="font-semibold text-toned">{{
+                thread.userName
+              }}</span>
+
+              <UBadge v-if="thread.isAnnouncement" label="Announcement" />
+              <span aria-hidden="true">·</span>
+
+              <time
+                :datetime="thread.postedAt"
+                :title="formatDate(thread.postedAt)"
+                >{{ shortDate.format(new Date(thread.postedAt)) }}</time
+              >
+            </header>
+
+            <p
+              class="my-2 whitespace-pre-wrap wrap-anywhere text-lg font-medium leading-snug text-highlighted"
+            >
+              {{ thread.body }}
+            </p>
+
+            <UButton
+              :label="`${thread.replies.length} ${thread.replies.length === 1 ? 'comment' : 'comments'}`"
+              icon="i-lucide-message-circle"
+              size="sm"
+              variant="subtle"
+              color="neutral"
+              class="rounded-full"
+              :aria-expanded="replyTo === thread.id"
+              :disabled="saving"
+              @click="openReply(replyTo === thread.id ? null : thread.id)"
+            />
+
+            <div
+              v-if="replyTo === thread.id"
+              class="mt-3 space-y-3 border-s border-default ps-3 sm:ps-5"
+            >
+              <div v-for="reply in thread.replies" :key="reply.id">
+                <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span class="text-sm font-semibold text-highlighted">{{
+                    reply.userName
+                  }}</span>
+
+                  <time :datetime="reply.postedAt" class="text-xs text-muted">{{
+                    formatDate(reply.postedAt)
+                  }}</time>
+                </div>
+
+                <p
+                  class="mt-1 whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed"
+                >
+                  {{ reply.body }}
+                </p>
+              </div>
+
+              <form class="space-y-2" @submit.prevent="publish(thread.id)">
+                <UFormField label="Add a comment">
+                  <UTextarea
+                    v-model="replyBody"
+                    :disabled="saving"
+                    required
+                    autoresize
+                    class="w-full"
+                    :rows="2"
+                  />
+                </UFormField>
+
+                <p
+                  v-if="error?.parentId === thread.id"
+                  role="alert"
+                  class="text-sm text-error"
+                >
+                  {{ error.message }}
+                </p>
+
+                <UButton
+                  type="submit"
+                  label="Comment"
+                  color="primary"
+                  variant="solid"
+                  :disabled="saving || !replyBody.trim()"
+                />
+              </form>
+            </div>
+          </article>
+        </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+const route = useRoute();
+const user = route.meta.user;
+const courseId = String(route.params.courseId);
+const discussion = useCourseDiscussionStore();
+const loading = ref(false);
+const loadError = ref("");
+
+async function loadPosts() {
+  loading.value = true;
+  loadError.value = "";
+  try {
+    await discussion.load(courseId);
+  } catch (cause) {
+    loadError.value = cause instanceof Error ? cause.message : "Could not load discussions.";
+  } finally {
+    loading.value = false;
+  }
+}
+void loadPosts();
+
+const composing = computed(() => user.role === "student" && route.query.compose === "post");
+function closeComposer() {
+  postBody.value = "";
+  error.value = null;
+  const query = { ...route.query };
+  delete query.compose;
+  return navigateTo({ path: route.path, query }, { replace: true });
+}
+const postBody = ref("");
+const replyBody = ref("");
+const replyTo = ref<string | null>(null);
+const saving = ref(false);
+const error = ref<{ parentId: string | null; message: string } | null>(null);
+const shortDate = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+});
+function formatDate(date: string) {
+  return dateFormat.format(new Date(date)) + " UTC";
+}
+
+const threads = computed(() => {
+  const children = new Map<string | null, DiscussionPost[]>();
+  for (const post of discussion.posts) {
+    const siblings = children.get(post.parentPostId);
+    if (siblings) siblings.push(post);
+    else children.set(post.parentPostId, [post]);
+  }
+  function repliesTo(id: string): DiscussionPost[] {
+    return (children.get(id) ?? []).flatMap((reply) => [
+      reply,
+      ...repliesTo(reply.id),
+    ]);
+  }
+  return [...(children.get(null) ?? [])]
+    .reverse()
+    .map((post) => ({ ...post, replies: repliesTo(post.id) }));
+});
+
+function openReply(parentId: string | null) {
+  replyTo.value = parentId;
+  replyBody.value = "";
+  if (error.value?.parentId) error.value = null;
+}
+
+async function publish(parentId: string | null) {
+  const draft = parentId === null ? postBody : replyBody;
+  const body = draft.value.trim();
+  if (saving.value || !body) return;
+  const id = courseId;
+  saving.value = true;
+  error.value = null;
+  try {
+    await discussion.add({
+      courseId: id,
+      parentPostId: parentId,
+      body,
+    });
+    if (route.params.courseId === id && route.path.endsWith("/forum")) {
+      draft.value = "";
+      if (parentId === null) await closeComposer();
+    }
+  } catch (cause) {
+    if (route.params.courseId === id && route.path.endsWith("/forum"))
+      error.value = {
+        parentId,
+        message:
+          cause instanceof Error
+            ? cause.message
+            : "Could not publish the post.",
+      };
+  } finally {
+    saving.value = false;
+  }
+}
+</script>

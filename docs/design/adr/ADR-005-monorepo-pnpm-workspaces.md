@@ -2,13 +2,15 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Status** | Accepted |
+| **Status** | Superseded by the [single Nuxt project](../../../README.md#project-layout) |
 | **Date** | 2026-11-13 |
 | **Author** | Trương Hiển Long (24127445) |
 | **Deciders** | Trương Hiển Long (24127445) |
 | **Supercedes** | None |
 
 ---
+
+> Historical decision. The commands and folder tree below describe the former workspace. The UI and Nitro API now share one Nuxt root. The scheduled Worker has its own Wrangler entry point and uses the same dependencies and database code. See the [current deployment instructions](../../../README.md#cloudflare).
 
 ## Context
 Vible is an online teaching platform with multiple interdependent software subsystems:

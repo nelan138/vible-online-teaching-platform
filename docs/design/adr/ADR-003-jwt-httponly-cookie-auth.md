@@ -32,7 +32,7 @@ We use **HS256-signed JWT access tokens**, created and checked with the native *
 ### 1. Signing Algorithm: HS256 via Web Crypto API
 **`HS256` (HMAC-SHA256)** is the only signing algorithm Vible accepts.
 
-- **Symmetric MAC**: HS256 is a symmetric message authentication code. Issuing tokens (`/api/auth/login`, `/api/auth/refresh`) and verifying them (`server/middleware/auth.ts`) use the same secret, `JWT_SECRET`.
+- **Symmetric MAC**: HS256 is a symmetric message authentication code. Issuing tokens (`/api/auth/login`, `/api/auth/refresh`) and verifying them (`src/web/server/middleware/auth.ts`) use the same secret, `JWT_SECRET`.
 - **One service, one secret**: Vible is a single Nitro deployment (ADR-001). No other service has to verify Vible tokens, so the main benefit of an asymmetric algorithm (verifying with a public key without holding the signing key) does not apply here. One shared secret is also simpler to manage than a key pair.
 - **Secret requirements**: `JWT_SECRET` is **32 random bytes** from a CSPRNG (for example `openssl rand -base64 32`), stored as a Cloudflare Pages encrypted environment variable and read through `useRuntimeConfig()`. It must never be a human-chosen string.
 - **No Node-only dependencies**: `crypto.subtle` is available in Cloudflare Workers, Node.js 20+, and browsers. Node-specific libraries such as `jsonwebtoken`, which depend on Node's `crypto` module, are not used.
@@ -48,7 +48,7 @@ The verifier is the security-critical half and must:
 5. Import the `CryptoKey` once per isolate and reuse it, instead of calling `importKey` on every request.
 
 ```typescript
-// server/utils/jwt.ts — edge-compatible HS256 via Web Crypto API
+// src/web/server/utils/jwt.ts — edge-compatible HS256 via Web Crypto API
 const enc = new TextEncoder();
 let cachedKey: Promise<CryptoKey> | undefined;
 
@@ -91,7 +91,7 @@ export async function verifyHS256(token: string, secret: string): Promise<Sessio
 }
 ```
 
-`base64UrlEncode`, `base64UrlDecode`, and `base64ToBytes` are small helpers over `Uint8Array` in `server/utils/encoding.ts`. A malformed header or payload makes `JSON.parse` throw, and the auth middleware treats that the same as an invalid token (401).
+`base64UrlEncode`, `base64UrlDecode`, and `base64ToBytes` are small helpers over `Uint8Array` in `src/web/server/utils/encoding.ts`. A malformed header or payload makes `JSON.parse` throw, and the auth middleware treats that the same as an invalid token (401).
 
 #### Secret Rotation
 If `JWT_SECRET` has to be replaced, the new secret is deployed as `JWT_SECRET` and the old one is kept as `JWT_SECRET_PREVIOUS` for 15 minutes (one access-token lifetime). During that window the verifier accepts either secret and the signer uses only the new one; afterwards `JWT_SECRET_PREVIOUS` is removed. Refresh tokens are not signed with the secret (§4), so rotation does not log anyone out.
@@ -119,14 +119,14 @@ The refresh cookie is scoped to `/api/auth`, so the browser sends it only to `/a
 #### Deep Links After the Access Token Expires
 When a user follows a link after more than 15 idle minutes, the browser has already dropped `vible_session`, and `vible_refresh` is not sent with page navigations because of its path. To keep deep links working in this case:
 
-1. The page-level route middleware (`app/middleware/auth.global.ts`) **never redirects to `/login` just because the session cookie is missing**. It first calls `POST /api/auth/refresh` once.
+1. The page-level route middleware (`src/web/app/middleware/auth.global.ts`) **never redirects to `/login` just because the session cookie is missing**. It first calls `POST /api/auth/refresh` once.
 2. Only if that refresh fails does it redirect to `/login?redirect=<original path>`.
 3. After a successful login, the login page returns the user to `redirect`. It accepts only a relative path that starts with a single `/` (not `//`), so the parameter cannot be used as an open redirect.
 
 ---
 
 ### 3. Anti-CSRF Middleware
-`SameSite=Lax` is the first defence. Nitro middleware (`server/middleware/csrf.ts`) adds explicit checks on every request with an unsafe method, including the login and register endpoints:
+`SameSite=Lax` is the first defence. Nitro middleware (`src/web/server/middleware/csrf.ts`) adds explicit checks on every request with an unsafe method, including the login and register endpoints:
 
 ```
                  Incoming request
@@ -149,15 +149,15 @@ When a user follows a link after more than 15 idle minutes, the browser has alre
 ```
 
 1. **Custom header (`X-Requested-With: XMLHttpRequest`)**:
-   - The Vible client adds this header to every unsafe request through a global `$fetch` option. It is the only accepted value (`CSRF_HEADER_NAME` / `CSRF_HEADER_VALUE` in `@vible/shared`).
+   - The Vible client adds this header to every unsafe request through a global `$fetch` option. It is the only accepted value (`CSRF_HEADER_NAME` / `CSRF_HEADER_VALUE` in `#shared/auth`).
    - HTML forms, `<img>`, and `<iframe>` cannot set custom headers.
    - Cross-origin JavaScript that sets a custom header triggers a CORS preflight. **Vible never sends CORS headers (`Access-Control-Allow-*`) on any `/api/*` route**, so the browser fails the preflight and the real request is never sent. This rule is part of the decision: adding CORS headers later would weaken this check and needs a new ADR.
 2. **`Sec-Fetch-Site`**: browsers that support Fetch Metadata send this header. Any value other than `same-origin` (`same-site`, `cross-site`, `none`) is rejected, which also covers sibling subdomains.
 3. **`Origin`, with `Referer` as fallback**: the request's `Origin` must equal `APP_ORIGIN` exactly (`https://vible.edu` in production, `http://localhost:3000` in development). If `Origin` is missing, the origin of the `Referer` URL must match instead. If both are missing, the request is rejected. Browsers send `Origin` on every unsafe `fetch`, so this does not affect legitimate users.
 
 ```typescript
-// server/middleware/csrf.ts
-import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from '@vible/shared';
+// src/web/server/middleware/csrf.ts
+import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from '#shared/auth';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -224,7 +224,7 @@ export default defineEventHandler((event) => {
 ```
 
 #### A. Storage
-These tables are already defined in `packages/db/src/schema/index.ts` (Sections 5.2.1 and 5.2.10):
+These tables are already defined in `src/web/server/db/schema/index.ts` (Sections 5.2.1 and 5.2.10):
 - `users.token_version`: `INTEGER NOT NULL DEFAULT 1`.
 - `refresh_tokens`: `id (UUID PK)`, `user_id (FK → users.id ON DELETE CASCADE)`, `token_hash (UNIQUE)`, `expires_at`, `revoked_at`, `created_at`.
 
@@ -274,10 +274,10 @@ Revokes the presented refresh token (`revoked_at = NOW()`) and clears both cooki
 
 #### A. Access Token Payload
 ```typescript
-// packages/shared/src/types/index.ts
+// src/web/shared/auth.ts
 export interface SessionTokenPayload {
   sub: string;            // User UUID (RFC 7519 subject)
-  role: UserRole;         // 'TEACHER' | 'STUDENT' — fixed at registration (BR-01, NFR-02)
+  role: UserRole;         // 'teacher' | 'student' — fixed at registration (BR-01, NFR-02)
   v: number;              // users.token_version at issuance (§4.B)
   iat: number;            // Issued-at (epoch seconds)
   exp: number;            // iat + 900
