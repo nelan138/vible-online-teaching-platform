@@ -1,4 +1,4 @@
-Expected data operations for the frontend, with suggested HTTP methods. Inputs assume the acting user is known. `File` represents a file to upload. See the [shared record types](../../../src/shared/types) and [database constraints](schema.md).
+These notes describe frontend operations. Store inputs can include route parameters and browser `File` objects. See the [HTTP routes](../backend-api.md#routes) and [validation schemas](../../../shared/schemas.ts) for request formats. See the [shared record types](../../../shared/types) and [database constraints](schema.md).
 
 ## Create a course
 
@@ -575,6 +575,7 @@ Expected data operations for the frontend, with suggested HTTP methods. Inputs a
     userName: string
     parentPostId: string | null
     body: string
+    isAnnouncement: boolean
     postedAt: string
   }>
   ```
@@ -586,8 +587,8 @@ Expected data operations for the frontend, with suggested HTTP methods. Inputs a
 - **Method:** `POST`
 - **Purpose:** Let the course teacher or an approved student post. Replies reference a post in the same course. A top-level post has a null `parentPostId`.
 - **Tables involved:** `DiscussionPost`, `Course`, `Enrollment`, `User`
-- **Input:** `{ courseId: string, body: string, parentPostId: string | null }`
-- **Output:** `DiscussionPost: { id: string, courseId: string, userId: string, userName: string, parentPostId: string | null, body: string, postedAt: string }`
+- **Input:** `{ courseId: string, body: string, parentPostId: string | null, isAnnouncement?: boolean }`
+- **Output:** `DiscussionPost: { id: string, courseId: string, userId: string, userName: string, parentPostId: string | null, body: string, isAnnouncement: boolean, postedAt: string }`
 - **Used by:** Forum post and reply forms, and the Post discussion dialog.
 
 ## Delete a discussion post
@@ -611,6 +612,8 @@ Expected data operations for the frontend, with suggested HTTP methods. Inputs a
   Array<{
     id: string
     recipientId: string
+    courseId: string | null
+    type: string
     title: string
     body: string
     sentAt: string
@@ -635,46 +638,12 @@ Expected data operations for the frontend, with suggested HTTP methods. Inputs a
 - **Tables involved:** `User`
 - **Input:** None
 - **Output:** `User: { id: string, name: string, email: string, role: "teacher" | "student", bio: string | null, avatarUrl: string | null }`
-- **Used by:** Route middleware and signed-in pages, currently supplied by a fixture.
+- **Used by:** Route middleware and signed-in pages through `GET /api/auth/me`.
 
 ## Register an account
 
-- **Method:** `POST`
-- **Purpose:** Create an account with a unique email and a student or teacher role.
-- **Tables involved:** `User`
-- **Input:** `{ email: string, password: string, role: "student" | "teacher" }`
-- **Output:**
-
-  ```text
-  User: {
-    id: string
-    name: string
-    email: string
-    bio: string | null
-    avatarUrl: string | null
-    role: "student" | "teacher"
-  }
-  ```
-
-- **Used by:** Registration form (placeholder; currently collects email and password only).
+`POST /api/auth/register` takes `{ email, password, role, name? }` and returns `{ user: User }`. The form collects email, password and a student or teacher role.
 
 ## Sign in with email
 
-- **Method:** `POST`
-- **Purpose:** Identify the user signing in with an existing account.
-- **Tables involved:** `User`
-- **Input:** `{ email: string, password: string }`
-- **Output:**
-
-  ```text
-  User: {
-    id: string
-    name: string
-    email: string
-    bio: string | null
-    avatarUrl: string | null
-    role: "student" | "teacher"
-  }
-  ```
-
-- **Used by:** Login form (placeholder).
+`POST /api/auth/login` takes `{ email, password }` and returns `{ user: User }`. Both endpoints set session and refresh cookies. See the [user record](../../../shared/types/user.ts).

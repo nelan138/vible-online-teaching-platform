@@ -14,7 +14,7 @@ The Pinia stores use option syntax. Load actions cache records returned by the A
 ## Student enrollments
 
 - `load(studentId)` caches the student’s enrollments in `enrollments`.
-- `add(studentId, inviteCode)` creates a pending enrollment unless one already exists for that student and course.
+- `add(studentId, inviteCode)` requests enrollment. A rejected student can reapply. Pending and approved requests block duplicates.
 
 ## Course enrollments
 
@@ -48,7 +48,7 @@ The Pinia stores use option syntax. Load actions cache records returned by the A
 
 ## Assignment submissions
 
-- `load(context)` returns the assignment and caches its `submissions` for the course teacher. The context contains `courseId`, `assignmentId`, and `user`.
+- `load(context)` returns the assignment and caches its `submissions` for the course teacher. The context contains `courseId` and `assignmentId`. The session identifies the teacher.
 - `grade(context, id, params)` saves the teacher’s score and feedback and sets the grading time.
 
 ## Course discussion
@@ -59,5 +59,5 @@ The Pinia stores use option syntax. Load actions cache records returned by the A
 
 ## User notifications
 
-- `load(recipientId)` caches the recipient’s notifications in `notifications`.
+- `load()` caches the recipient’s notifications in `notifications`.
 - `delete(id)` removes one notification.

@@ -1,19 +1,59 @@
 {
   "name": "vible-online-teaching-platform",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@12.28.0",
   "engines": {
-    "node": ">=22"
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
-    "build": "turbo run build",
-    "dev": "turbo run dev",
-    "lint": "turbo run lint",
-    "typecheck": "turbo run typecheck",
-    "test": "turbo run test"
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "wrangler pages dev --port 3000",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run --project unit",
+    "test:db": "vitest run --project db",
+    "test:e2e": "vitest run --project api",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:seed": "tsx scripts/seed.ts",
+    "deploy:reconciler": "wrangler deploy --config workers/reconciler/wrangler.jsonc"
+  },
+  "dependencies": {
+    "@iconify-json/logos": "^1.2.21",
+    "@iconify-json/lucide": "^1.2.159",
+    "@neondatabase/serverless": "^1.0.0",
+    "@nuxt/image": "^2.2.1",
+    "@nuxt/ui": "^4.13.1",
+    "@pinia/nuxt": "^1.0.3",
+    "@vueuse/core": "^14.4.0",
+    "bcryptjs": "^3.0.3",
+    "drizzle-orm": "^0.41.0",
+    "h3": "^1.15.11",
+    "nitro-cloudflare-dev": "^0.2.2",
+    "nuxt": "^4.7.0",
+    "pinia": "^4.1.0",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.45",
+    "vue-router": "^5.4.0",
+    "zod": "^3.24.2"
   },
   "devDependencies": {
-    "turbo": "2.11.14",
-    "typescript": "^5.8.3"
+    "@cloudflare/workers-types": "^4.20250715.0",
+    "@eslint/js": "^9.22.0",
+    "@types/pg": "^8.23.1",
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.30.6",
+    "eslint": "^9.22.0",
+    "eslint-plugin-vue": "^10.5.0",
+    "pg": "^8.23.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.26.1",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^2.2.8",
+    "wrangler": "^4.175.0"
   }
 }

@@ -149,7 +149,7 @@ When a user follows a link after more than 15 idle minutes, the browser has alre
 ```
 
 1. **Custom header (`X-Requested-With: XMLHttpRequest`)**:
-   - The Vible client adds this header to every unsafe request through a global `$fetch` option. It is the only accepted value (`CSRF_HEADER_NAME` / `CSRF_HEADER_VALUE` in `@vible/shared`).
+   - The Vible client adds this header to every unsafe request through a global `$fetch` option. It is the only accepted value (`CSRF_HEADER_NAME` / `CSRF_HEADER_VALUE` in `#shared/auth`).
    - HTML forms, `<img>`, and `<iframe>` cannot set custom headers.
    - Cross-origin JavaScript that sets a custom header triggers a CORS preflight. **Vible never sends CORS headers (`Access-Control-Allow-*`) on any `/api/*` route**, so the browser fails the preflight and the real request is never sent. This rule is part of the decision: adding CORS headers later would weaken this check and needs a new ADR.
 2. **`Sec-Fetch-Site`**: browsers that support Fetch Metadata send this header. Any value other than `same-origin` (`same-site`, `cross-site`, `none`) is rejected, which also covers sibling subdomains.
@@ -157,7 +157,7 @@ When a user follows a link after more than 15 idle minutes, the browser has alre
 
 ```typescript
 // server/middleware/csrf.ts
-import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from '@vible/shared';
+import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from '#shared/auth';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -224,7 +224,7 @@ export default defineEventHandler((event) => {
 ```
 
 #### A. Storage
-These tables are already defined in `packages/db/src/schema/index.ts` (Sections 5.2.1 and 5.2.10):
+These tables are already defined in `server/db/schema/index.ts` (Sections 5.2.1 and 5.2.10):
 - `users.token_version`: `INTEGER NOT NULL DEFAULT 1`.
 - `refresh_tokens`: `id (UUID PK)`, `user_id (FK → users.id ON DELETE CASCADE)`, `token_hash (UNIQUE)`, `expires_at`, `revoked_at`, `created_at`.
 
@@ -274,10 +274,10 @@ Revokes the presented refresh token (`revoked_at = NOW()`) and clears both cooki
 
 #### A. Access Token Payload
 ```typescript
-// packages/shared/src/types/index.ts
+// shared/auth.ts
 export interface SessionTokenPayload {
   sub: string;            // User UUID (RFC 7519 subject)
-  role: UserRole;         // 'TEACHER' | 'STUDENT' — fixed at registration (BR-01, NFR-02)
+  role: UserRole;         // 'teacher' | 'student' — fixed at registration (BR-01, NFR-02)
   v: number;              // users.token_version at issuance (§4.B)
   iat: number;            // Issued-at (epoch seconds)
   exp: number;            // iat + 900

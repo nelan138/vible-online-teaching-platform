@@ -6,21 +6,26 @@ Vible’s components use the `V` prefix. They handle presentation and local UI s
 
 ## VLoginForm
 
-- **Props:** None
+- **Props:** `loading?: boolean`, `errorMessage?: string`
 - **Slots:** Default
 - **Emits:** `submit` with `{ email: string, password: string }`, or `googleSignIn` with no payload.
 
 ## VRegisterForm
 
-- **Props:** None
+- **Props:** `loading?: boolean`, `errorMessage?: string`
 - **Slots:** Default
-- **Emits:** `submit` with `{ email: string, password: string }`, or `googleSignUp` with no payload.
+- **Emits:** `submit` with `{ email: string, password: string, role: "student" | "teacher" }`, or `googleSignUp` with no payload.
 
 ## VHeader
 
-- **Props:** `title: string`
+- **Props:** `title: string`, `signedIn?: boolean`
 - **Slots:** Default
-- **Emits:** `switch-user` with no payload.
+- **Emits:** `sign-out` with no payload.
+
+## VJoinCourseModal
+
+- **Props:** `status: DialogStatus`
+- **Emits:** `submit` with the invite code, or `close` with no payload.
 
 ## VFooter
 

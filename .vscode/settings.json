@@ -1,5 +1,4 @@
 {
-  "eslint.workingDirectories": ["./src"],
   "files.associations": {
     "*.css": "tailwindcss"
   },

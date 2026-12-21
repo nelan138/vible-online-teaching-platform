@@ -1,6 +1,5 @@
-packages:
-  - "apps/*"
-  - "packages/*"
-
+# Project-level pnpm settings for the single root package.
 allowBuilds:
   esbuild: true
+  vue-demi: false
+  workerd: false
