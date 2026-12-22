@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: vible-web
+    runtime: node
+    region: singapore
+    plan: free
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: >-
+      cd src/web &&
+      npx --yes pnpm@12.28.0 install --frozen-lockfile &&
+      npx --yes pnpm@12.28.0 run build:render &&
+      DATABASE_URL="$NUXT_DATABASE_URL" node_modules/.bin/drizzle-kit migrate
+    startCommand: >-
+      cd src/web &&
+      NUXT_PUBLIC_APP_ORIGIN="${RENDER_EXTERNAL_URL%/}" node .output/server/index.mjs
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "26.14.0"
+      - key: NUXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: NUXT_JWT_SECRET
+        generateValue: true
+      - key: NUXT_DATABASE_URL
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_ENDPOINT_URL_S3
+        sync: false
+      - key: AWS_REGION
+        sync: false

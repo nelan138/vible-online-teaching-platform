@@ -10,6 +10,7 @@
     "dev": "nuxt dev",
     "local": "bash scripts/local.sh",
     "build": "nuxt build",
+    "build:render": "nuxt build --preset node-server",
     "preview": "wrangler pages dev --port 3000",
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
@@ -23,6 +24,7 @@
     "deploy:reconciler": "wrangler deploy --config workers/reconciler/wrangler.jsonc"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1190.0",
     "@iconify-json/logos": "^1.2.21",
     "@iconify-json/lucide": "^1.2.159",
     "@neondatabase/serverless": "^1.0.0",
