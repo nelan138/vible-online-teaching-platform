@@ -25,6 +25,39 @@ it.each([
   });
 });
 
+it("downloads text as a Blob without losing the UTF-8 byte order mark or line endings", async () => {
+  setActivePinia(createPinia());
+  vi.stubGlobal("defineStore", defineStore);
+  const { useCourseDetailsStore } = await import("../../app/stores/courseDetails");
+  const bytes = new TextEncoder().encode("\uFEFFBài tập\r\n");
+  const response = new Response(bytes, { headers: { "Content-Type": "text/plain" } });
+  vi.stubGlobal("useApi", () => (_url: string, options?: { responseType: string }) =>
+    options?.responseType === "blob" ? response.blob() : response.text());
+
+  const file = await useCourseDetailsStore().download("notes");
+  expect(file).toBeInstanceOf(Blob);
+  expect(file.type).toBe("text/plain");
+  expect(new Uint8Array(await file.arrayBuffer())).toEqual(bytes);
+});
+
+it("preserves JSON errors on a blob download without retrying a revoked session", async () => {
+  setActivePinia(createPinia());
+  vi.stubGlobal("defineStore", defineStore);
+  const { useCourseDetailsStore } = await import("../../app/stores/courseDetails");
+  const send = vi.fn(async (_url, options) => {
+    const error = Response.json({ message: "Sign in again.", data: { code: "SESSION_REVOKED" } });
+    const response = { _data: await error.blob() };
+    await options?.onResponseError?.({ response });
+    throw { statusCode: 401, data: response._data };
+  });
+  const { api } = createApiClient(send, vi.fn());
+  vi.stubGlobal("useApi", () => api);
+  await expect(useCourseDetailsStore().download("notes")).rejects.toMatchObject({
+    statusCode: 401, message: "Sign in again.", code: "SESSION_REVOKED",
+  });
+  expect(send).toHaveBeenCalledOnce();
+});
+
 it("refreshes before a download, prevents duplicate clicks and reports missing files", async () => {
   vi.useFakeTimers();
   setActivePinia(createPinia());

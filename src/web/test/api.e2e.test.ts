@@ -276,10 +276,15 @@ describe("API end to end", () => {
       expect(rejected.body.status).toBe("rejected");
     });
 
-    it("approved students see the course without the invite code; rejected ones stay out", async () => {
+    it("only members see the invite code and approved participants, and only the owner sees requests", async () => {
       const mine = await ctx.s1.c.req("GET", `/api/courses/${ctx.courseId}`);
       expect(mine.status).toBe(200);
-      expect(mine.body.inviteCode).toBeUndefined();
+      expect(mine.body.inviteCode).toBe(ctx.inviteCode);
+      const path = `/api/courses/${ctx.courseId}/participants`;
+      const participants = await ctx.s1.c.req("GET", path);
+      expect(participants.body).toEqual([{ studentId: ctx.s1.id, studentName: expect.any(String) }]);
+      expect((await ctx.s2.c.req("GET", path)).status).toBe(403);
+      expect((await ctx.s1.c.req("GET", `/api/courses/${ctx.courseId}/enrollments`)).status).toBe(403);
       expect((await ctx.s2.c.req("GET", `/api/courses/${ctx.courseId}`)).status).toBe(403);
       const enrollments = await ctx.s1.c.req("GET", "/api/enrollments");
       expect(enrollments.body[0]).toMatchObject({ courseId: ctx.courseId, status: "approved" });
@@ -297,6 +302,13 @@ describe("API end to end", () => {
       expect(r.body.storageKey).toMatch(new RegExp(`^courses/${ctx.courseId}/attachments/[0-9a-f-]{36}\\.bin$`));
       expect(r.body.storageKey).not.toContain("Bài");
       ctx.fileId = r.body.id;
+    });
+
+    it("round-trips a UTF-8 course attachment", async () => {
+      const bytes = new TextEncoder().encode("Bài giảng");
+      const file = await up(ctx.t.c, bytes, "lesson.txt", "text/plain");
+      expect(file.status).toBe(201);
+      expect((await ctx.t.c.req("GET", `/api/attachments/${file.body.id}`)).bytes).toEqual(bytes);
     });
 
     it("rejects an empty file, a disallowed type, a mismatch and an oversize file", async () => {
@@ -409,8 +421,10 @@ describe("API end to end", () => {
 
     it("accepts late work when enabled and marks it late (FR-05C)", async () => {
       await ctx.t.c.req("PATCH", `/api/courses/${ctx.courseId}/assignments/${ctx.pastAssignmentId}`, { json: { allowLate: true } });
-      const r = await submit(ctx.s1.c, ctx.pastAssignmentId);
+      const r = await ctx.s1.c.upload("PUT", `/api/assignments/${ctx.pastAssignmentId}/submissions/me`,
+        new TextEncoder().encode("Bài tập"), "work.txt", "text/plain");
       expect(r.status).toBe(201);
+      expect(r.body.attachment).toMatchObject({ name: "work.txt", mimeType: "text/plain" });
       expect(r.body.isLate).toBe(true);
       // Moving the deadline later does not rewrite the flag.
       await ctx.t.c.req("PATCH", `/api/courses/${ctx.courseId}/assignments/${ctx.pastAssignmentId}`, { json: { dueDate: inHours(48) } });

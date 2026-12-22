@@ -6,6 +6,13 @@ Make only the changes needed for the requested task. If you notice unrelated cle
 
 Work on one side at a time. If a task requires changes to both frontend and backend code, explain why and ask the user to confirm the scope and order before editing both sides. Make and verify each change separately. If the need to change the other side emerges during a fix, pause and get confirmation before switching.
 
+## Frontend authentication and authorization
+
+- Use global route middleware to check the session, redirect signed-out users away from protected pages, and populate `route.meta.user`.
+- In protected pages, read `route.meta.user` and check roles and ownership to decide which actions and controls to offer. Declare teacher-only routes with `definePageMeta({ teacherOnly: true })` so middleware can enforce the route restriction.
+- Use Pinia stores to call backend APIs and manage shared state. Stores must not authenticate users, check permissions, or redirect users for access reasons.
+- The backend must independently authenticate and authorize each protected request. Frontend checks only control navigation and the UI.
+
 ## Development documentation
 
 Use [docs/dev/](docs/dev/) as the primary development reference. Before making changes, read the relevant files and their conventions.

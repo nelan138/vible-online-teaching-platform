@@ -9,7 +9,8 @@ Copy this template under **Reference** for each [route](../../../src/web/server/
 - A course member is the course owner or an approved student. The owner is the teacher who created the course.
 - Send writes from the app origin with `X-Requested-With: XMLHttpRequest`. For edits, supply at least one field.
 - A write rejected with `SESSION_REVOKED` clears the session cookies. Sign in again.
-- For raw uploads, send one [supported file](../../../src/web/shared/upload.ts) up to 20 MiB with `Content-Type`, `Content-Length`, and a percent-encoded `X-File-Name`.
+- For raw uploads, send one [supported file](../../../src/web/shared/upload.ts) up to 20 MiB with `Content-Type`, `Content-Length`, and a percent-encoded `X-File-Name`. Send `.txt` files as nonempty UTF-8 plain text with `Content-Type: text/plain`.
+- Invalid UTF-8, including a truncated final character, and binary control bytes in `.txt` files return HTTP 415.
 
 ```md
 ### METHOD /api/resource/:id
@@ -80,7 +81,7 @@ Copy this template under **Reference** for each [route](../../../src/web/server/
 
 ### GET /api/courses/:courseId
 
-- **Purpose:** Get course details. Only the owner receives the invite code.
+- **Purpose:** Get course details, including the invite code that members can share. Joining still requires teacher approval.
 - **Access:** Course member
 - **Input:** None
 - **Output:** `Course`
@@ -112,6 +113,13 @@ Copy this template under **Reference** for each [route](../../../src/web/server/
 - **Access:** Student
 - **Input:** `{ inviteCode: string }`
 - **Output:** `Enrollment`
+
+### GET /api/courses/:courseId/participants
+
+- **Purpose:** List approved students by name. Course details provide the teacher’s name.
+- **Access:** Course member
+- **Input:** None
+- **Output:** `CourseParticipant[]` with only `studentId` and `studentName`.
 
 ### GET /api/courses/:courseId/enrollments
 

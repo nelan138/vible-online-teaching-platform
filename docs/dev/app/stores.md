@@ -40,7 +40,7 @@ Tracks the course currently being viewed.
 - **State:** `course: Course | null`
 - **Getters:** None
 - **Actions:**
-  - `download(attachmentId: string): Promise<Blob>` — Return the file without caching its bytes.
+  - `download(attachmentId: string): Promise<Blob>` — Return the original bytes of text and binary files as a Blob without caching them. Preserve API error messages and codes on failure.
   - `load(courseId: string): Promise<void>` — Set `course` to the result or to `null` on 403 or 404. Other errors propagate.
 
 ### useStudentEnrollmentsStore
@@ -55,12 +55,13 @@ Tracks the signed-in student’s enrollment requests and courses.
 
 ### useCourseEnrollmentsStore
 
-Manages the roster and enrollment requests for one course.
+Manages the read-only participant list and the teacher’s enrollment records for one course. Each load clears both lists before fetching.
 
-- **State:** `courseId: string | null`, `enrollments: Enrollment[]`
+- **State:** `courseId: string | null`, `enrollments: Enrollment[]`, `participants: CourseParticipant[]`
 - **Getters:** None
 - **Actions:**
-  - `load(courseId: string): Promise<void>` — Select the course and fetch its roster.
+  - `load(courseId: string): Promise<void>` — Select the course and fetch all enrollment records for the teacher.
+  - `loadParticipants(courseId: string): Promise<void>` — Select the course and fetch the names and IDs of approved students.
   - `approve(courseId: string, studentId: string): Promise<Enrollment>` — Call `review` to approve a pending request.
   - `reject(courseId: string, studentId: string): Promise<Enrollment>` — Call `review` to reject a pending request.
   - `review(courseId: string, studentId: string, status: "approved" | "rejected"): Promise<Enrollment>` — Save the decision and replace the matching roster entry if this course is selected.

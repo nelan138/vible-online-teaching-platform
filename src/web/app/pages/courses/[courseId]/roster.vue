@@ -6,6 +6,21 @@
       <p class="text-error">{{ loadError }}</p>
       <UButton label="Retry" @click="loadRoster" />
     </div>
+    <div v-else-if="!owner" class="space-y-4">
+      <div>
+        <h2 class="font-semibold">Teacher</h2>
+        <p class="wrap-anywhere">{{ details.course?.teacherName }}</p>
+      </div>
+      <div>
+        <h2 class="font-semibold">Students ({{ store.participants.length }})</h2>
+        <ul class="divide-y divide-default">
+          <li v-for="student in store.participants" :key="student.studentId" class="py-2 wrap-anywhere">
+            {{ student.studentName }}
+            <span v-if="student.studentId === user.id" class="text-muted">(you)</span>
+          </li>
+        </ul>
+      </div>
+    </div>
     <UTable v-else :data="store.enrollments" :columns="columns" empty="No enrollment requests yet.">
       <template #actions-cell="{ row }">
         <UDropdownMenu :items="actionsFor(row.original)" :content="{ align: 'end' }">
@@ -23,8 +38,11 @@
 <script setup lang="ts">
 import type { TableColumn } from "@nuxt/ui";
 
-definePageMeta({ teacherOnly: true });
-const courseId = String(useRoute().params.courseId);
+const route = useRoute();
+const courseId = String(route.params.courseId);
+const user = route.meta.user;
+const details = useCourseDetailsStore();
+const owner = computed(() => details.course?.teacherId === user.id);
 const store = useCourseEnrollmentsStore();
 const toast = useToast();
 const busy = reactive(new Set<string>());
@@ -41,7 +59,8 @@ async function loadRoster() {
   loading.value = true;
   loadError.value = "";
   try {
-    await store.load(courseId);
+    if (owner.value) await store.load(courseId);
+    else await store.loadParticipants(courseId);
   } catch (error) {
     loadError.value = error instanceof Error ? error.message : "Could not load participants.";
   } finally {

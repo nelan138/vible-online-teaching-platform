@@ -1,13 +1,27 @@
 import { beginLoad } from "../utils/latestLoad";
 const useCourseEnrollmentsStore = defineStore("course-enrollments", {
-   state: () => ({ courseId: null as string | null, enrollments: [] as Enrollment[] }),
+   state: () => ({
+      courseId: null as string | null,
+      enrollments: [] as Enrollment[],
+      participants: [] as CourseParticipant[],
+   }),
    actions: {
       async load(courseId: string) {
          const current = beginLoad(this);
          this.enrollments = [];
+         this.participants = [];
          this.courseId = courseId;
          const rows = await useApi()<Enrollment[]>(`/api/courses/${courseId}/enrollments`);
          if (current()) this.enrollments = rows;
+      },
+
+      async loadParticipants(courseId: string) {
+         const current = beginLoad(this);
+         this.enrollments = [];
+         this.participants = [];
+         this.courseId = courseId;
+         const rows = await useApi()<CourseParticipant[]>(`/api/courses/${courseId}/participants`);
+         if (current()) this.participants = rows;
       },
 
       async approve(courseId: string, studentId: string) {

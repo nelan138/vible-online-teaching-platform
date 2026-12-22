@@ -30,11 +30,11 @@ Collects email and password for sign-in.
 
 ### VRegisterForm
 
-Collects credentials and an account role for registration.
+Collects credentials, an optional display name of up to 100 characters, and an account role for registration. A blank name uses the part of the email before `@`.
 
 - **Props:** `loading?: boolean`, `errorMessage?: string`
 - **Slots:** None
-- **Emits:** `submit(credentials: { email: string, password: string, role: "student" | "teacher" })` — form submission. `googleSignUp()` — Google button click.
+- **Emits:** `submit(credentials: { email: string, password: string, role: "student" | "teacher", name?: string })` — form submission with a trimmed name when supplied. `googleSignUp()` — Google button click.
 - **Source:** [VRegisterForm](../../../src/web/app/components/V/RegisterForm.vue)
 
 ### VHeader
@@ -115,7 +115,7 @@ Lets the teacher edit a card, detach files, or delete the item.
 
 - **Props:** `kind: "content" | "assignment"`, `item: Content | Assignment`, `open: boolean`, `status: DialogStatus`
 - **Slots:** None
-- **Emits:** `update:open(open: boolean)` — dialog visibility changes. `update(changes: { name: string } | { description: string })` — save an edit. `removeAttachments(fileIds: string[])` — confirm file removal. `delete()` — confirm deletion.
+- **Emits:** `update:open(open: boolean)` — dialog visibility changes. `update(changes: { name: string } | { description: string })` — save an edit. `updateLate(allowLate: boolean)` — save the late submission setting for an assignment. `removeAttachments(fileIds: string[])` — confirm file removal. `delete()` — confirm deletion.
 - **Source:** [VCardActions](../../../src/web/app/components/V/CardActions.vue)
 
 ### VAddCourseModal
@@ -129,9 +129,9 @@ Collects a course name and description.
 
 ### VJoinCourseModal
 
-Collects a course invite code.
+Collects a course invite code. Links to `/user/courses?invite=<code>` prefill the form for students after sign-in. The student confirms before sending a request for teacher approval.
 
-- **Props:** `status: DialogStatus`
+- **Props:** `status: DialogStatus`, `initialCode?: string`
 - **Slots:** None
 - **Emits:** `submit(inviteCode: string)` — submit the trimmed code. `close()` — Cancel.
 - **Source:** [VJoinCourseModal](../../../src/web/app/components/V/JoinCourseModal.vue)

@@ -3,7 +3,8 @@ import { neonConfig } from "@neondatabase/serverless";
 import { createDb } from "../server/db/client";
 import { hashRefreshToken, refreshSession, register } from "../server/services/auth";
 import { verifyAccessToken } from "../server/utils/jwt";
-import { reviewEnrollment } from "../server/services/enrollments";
+import { getCourse } from "../server/services/courses";
+import { listCourseParticipants, reviewEnrollment } from "../server/services/enrollments";
 import { gradeSubmission, recordSubmission } from "../server/services/submissions";
 import { createPost } from "../server/services/discussions";
 
@@ -44,6 +45,27 @@ function simulate(...responses: unknown[][][]) {
   };
   return calls;
 }
+
+describe("course member access", () => {
+  const student = { id: "student", role: "student", v: 1 } as const;
+  const member = [["course", "Course", "", teacher.id, "CODE", "approved", 1]];
+
+  it("returns the invite code and a names-only student roster to approved members", async () => {
+    simulate(member, [["course", "Course", "", "CODE", teacher.id, "Teacher"]]);
+    expect((await getCourse(db, student, "course")).inviteCode).toBe("CODE");
+    const calls = simulate(member, [["peer", "Classmate"]]);
+    expect(await listCourseParticipants(db, student, "course")).toEqual([{ studentId: "peer", studentName: "Classmate" }]);
+    expect(calls[1]![0]!.params).toEqual(["course", "approved"]);
+    expect(calls[1]![0]!.query).not.toContain("email");
+  });
+
+  it.each([null, "pending", "rejected"])("blocks nonmembers with enrollment status %s", async (status) => {
+    const denied = [["course", "Course", "", teacher.id, "CODE", status, 1]];
+    simulate(denied, denied);
+    await expect(getCourse(db, student, "course")).rejects.toMatchObject({ statusCode: 403 });
+    await expect(listCourseParticipants(db, student, "course")).rejects.toMatchObject({ statusCode: 403 });
+  });
+});
 
 describe("notification writes", () => {
   const enrollment = [["student", "S", "s@example.com", "course", "Course", "", teacher.id, "T", "approved", now]];

@@ -61,6 +61,23 @@ async function status(p: Promise<unknown>): Promise<number | undefined> {
 }
 
 describe("uploadToR2 (NFR-08)", () => {
+  it.each(["a", "Lesson 1\r\nBài tập\t週末"])("preserves UTF-8 text across single-byte chunks (%s)", async (text) => {
+    const { r2, stored } = fakeR2();
+    const bytes = new TextEncoder().encode(text);
+    const { body } = file([...bytes], bytes.length, 1);
+    await uploadToR2(r2, { key: "txt", body, headers: headers(bytes.length, "notes.TXT", "text/plain; charset=UTF-8") });
+    expect(stored.get("txt")).toEqual({ bytes, contentType: "text/plain" });
+  });
+
+  it.each([[0], [0xff], [0xe2, 0x82]])("rejects binary or incomplete UTF-8 after a valid text prefix (%s)", async (...suffix) => {
+    const { r2, stored } = fakeR2();
+    const bytes = [...new TextEncoder().encode("Valid prefix"), ...suffix];
+    const { body } = file(bytes, bytes.length, 2);
+    await expect(uploadToR2(r2, { key: "txt", body, headers: headers(bytes.length, "a.txt", "text/plain") }))
+      .rejects.toMatchObject({ status: 415 });
+    expect(stored.size).toBe(0);
+  });
+
   it("accepts an allowed file and stores exactly its bytes", async () => {
     const { r2, stored } = fakeR2();
     const f = file(PDF, 5_000);
@@ -231,6 +248,37 @@ describe("with Workers' FixedLengthStream", () => {
       });
     }
   }
+
+  it.each([[0], [0xff], [0xe2, 0x82]])("rejects invalid text before R2 receives the full length (%s)", async (...suffix) => {
+    vi.stubGlobal("FixedLengthStream", StubFixedLengthStream);
+    try {
+      const bytes = [...new TextEncoder().encode("Valid prefix"), ...suffix];
+      const { body } = file(bytes, bytes.length, 1);
+      let received = 0;
+      const r2: R2Like = {
+        async put(_, value) {
+          if (value instanceof ArrayBuffer) throw new Error("Expected a stream");
+          const reader = value.getReader();
+          try {
+            while (received < bytes.length) {
+              const chunk = await reader.read();
+              if (chunk.done) break;
+              received += chunk.value.byteLength;
+            }
+          } catch {
+            // The native binding can replace the stream's original error.
+            throw new TypeError("Stream aborted");
+          }
+        },
+        delete: vi.fn(),
+      };
+      await expect(uploadToR2(r2, { key: "txt", body, headers: headers(bytes.length, "a.txt", "text/plain") }))
+        .rejects.toMatchObject({ status: 415 });
+      expect(received).toBeLessThan(bytes.length);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 
   it("passes a stream (not a buffer) to R2 and enforces the declared length", async () => {
     vi.stubGlobal("FixedLengthStream", StubFixedLengthStream);

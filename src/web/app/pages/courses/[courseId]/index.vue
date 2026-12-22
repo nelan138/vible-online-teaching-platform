@@ -89,6 +89,7 @@
               :open="activeCard === 'assignment:' + assignment.id"
               @update:open="setCardOpen('assignment:' + assignment.id, $event)"
               @update="changes => saveCard(() => assignmentsStore.update(assignment.id, changes))"
+              @update-late="allowLate => saveCard(() => assignmentsStore.update(assignment.id, { allowLate }))"
               @remove-attachments="ids => saveCard(() => assignmentsStore.removeAttachments(assignment.id, ids))"
               @delete="saveCard(() => assignmentsStore.delete(assignment.id))"
             />
