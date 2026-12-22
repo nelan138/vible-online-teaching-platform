@@ -1,0 +1,2 @@
+# Preserve byte offsets in the PDF cross-reference table on every checkout.
+*.pdf binary

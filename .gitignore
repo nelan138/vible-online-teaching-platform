@@ -6,6 +6,14 @@
 .cache
 /src/web/dist/
 
+# Local test output
+/src/web/coverage/
+/src/web/test-results/
+/src/web/playwright-report/
+
+# Private copies of the deployed test account and course references
+/docs/dev/database/local/
+
 # Local Cloudflare / Wrangler secrets
 .dev.vars
 .dev.vars.*

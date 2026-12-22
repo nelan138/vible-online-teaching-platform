@@ -1,0 +1,3 @@
+id,uploader_id,storage_key,file_name,mime_type,size_bytes,created_at
+17170edd-9821-4ce0-a897-68b8b1dad9ff,f1ef9de2-7c6a-4caa-a4f6-a1a65e6388fb,courses/8e1a57e2-fa18-4c0d-aa2e-d2ab7dcc3479/attachments/17170edd-9821-4ce0-a897-68b8b1dad9ff.bin,lesson.zip,application/zip,356,2026-11-25T11:58:00Z
+8cb74e5f-036f-475b-9fbf-bec9d3120344,dbdca0b0-87e0-485e-9700-c2dddcdd9669,assignments/f1ae775f-f6da-4f14-9845-9ddbdfd2c2d9/submissions/dbdca0b0-87e0-485e-9700-c2dddcdd9669/8cb74e5f-036f-475b-9fbf-bec9d3120344.bin,a.zip,application/zip,307,2026-12-21T11:59:00Z

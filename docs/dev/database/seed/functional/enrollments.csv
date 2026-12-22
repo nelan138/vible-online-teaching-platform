@@ -1,0 +1,4 @@
+course_id,student_id,status,requested_at,decided_at
+8e1a57e2-fa18-4c0d-aa2e-d2ab7dcc3479,dbdca0b0-87e0-485e-9700-c2dddcdd9669,approved,2026-09-24T12:00:00Z,2026-09-25T12:00:00Z
+8e1a57e2-fa18-4c0d-aa2e-d2ab7dcc3479,7159fc87-3abc-4c62-92a3-48f54aedf0d7,pending,2026-09-24T12:10:00Z,
+8e1a57e2-fa18-4c0d-aa2e-d2ab7dcc3479,149231a1-a248-4e57-bf70-20ce90e6c5e6,rejected,2026-09-24T12:20:00Z,2026-09-25T12:20:00Z

@@ -1,0 +1,7 @@
+id,email,password_hash,name,role,token_version,created_at
+f1ef9de2-7c6a-4caa-a4f6-a1a65e6388fb,t1@vible.test,[redacted],Nguyễn Thảo Linh,teacher,1,2026-09-03T12:00:00Z
+928a2498-375e-402b-8483-f8f3f3462486,t2@vible.test,[redacted],Trần Minh Quân,teacher,1,2026-09-03T12:01:00Z
+dbdca0b0-87e0-485e-9700-c2dddcdd9669,s1@vible.test,[redacted],Lê Ngọc An,student,1,2026-09-03T12:02:00Z
+7159fc87-3abc-4c62-92a3-48f54aedf0d7,s2@vible.test,[redacted],Phạm Hoài Nam,student,1,2026-09-03T12:03:00Z
+149231a1-a248-4e57-bf70-20ce90e6c5e6,s3@vible.test,[redacted],Võ Thanh Hà,student,1,2026-09-03T12:04:00Z
+27ab655b-4b9b-49a6-ab72-0d6debbfbbc5,s4@vible.test,[redacted],Đỗ Gia Bảo,student,1,2026-09-03T12:05:00Z

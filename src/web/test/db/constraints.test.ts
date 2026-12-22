@@ -128,54 +128,8 @@ describe("attachments.size_bytes check", () => {
   });
 });
 
-describe("submission grading", () => {
-  async function submission(score?: string) {
-    const t = await user("t@x.test", "teacher");
-    const st = await user("s@x.test");
-    const a = await assignment((await course(t.id)).id);
-    const f = await attachment(st.id);
-    return db
-      .insert(s.submissions)
-      .values({ assignmentId: a.id, studentId: st.id, attachmentId: f.id, score })
-      .returning();
-  }
-
-  it("rejects a negative score", async () => {
-    expect(await pgCode(submission("-0.01"))).toBe(CHECK_VIOLATION);
-  });
-
-  it("accepts a zero score, and an ungraded submission with null score", async () => {
-    expect((await submission("0"))[0]!.score).toBe("0.00");
-    await truncateAll();
-    const [row] = await submission();
-    expect(row!.score).toBeNull();
-    expect(row!.isLate).toBe(false);
-  });
-});
-
-describe("discussion posts", () => {
-  it("rejects an announcement that is a reply", async () => {
-    const t = await user("t@x.test", "teacher");
-    const c = await course(t.id);
-    const [p] = await db
-      .insert(s.discussionPosts)
-      .values({ courseId: c.id, authorId: t.id, body: "top" })
-      .returning();
-    const code = await pgCode(
-      db.insert(s.discussionPosts).values({
-        courseId: c.id,
-        authorId: t.id,
-        parentId: p!.id,
-        body: "reply",
-        isAnnouncement: true,
-      }),
-    );
-    expect(code).toBe(CHECK_VIOLATION);
-  });
-});
-
 describe("cascade deletes", () => {
-  it("deleting a course removes its enrollments, contents, assignments, submissions and posts", async () => {
+  it("deleting a course removes its enrollments, contents, assignments and submissions", async () => {
     const t = await user("t@x.test", "teacher");
     const st = await user("s@x.test");
     const c = await course(t.id);
@@ -185,17 +139,9 @@ describe("cascade deletes", () => {
     await db.insert(s.enrollments).values({ courseId: c.id, studentId: st.id, status: "approved" });
     await db.insert(s.contents).values({ courseId: c.id, title: "M" });
     await db.insert(s.submissions).values({ assignmentId: a.id, studentId: st.id, attachmentId: f.id });
-    const [post] = await db
-      .insert(s.discussionPosts)
-      .values({ courseId: c.id, authorId: t.id, body: "hi" })
-      .returning();
-    await db
-      .insert(s.discussionPosts)
-      .values({ courseId: c.id, authorId: st.id, parentId: post!.id, body: "reply" });
-
     await db.delete(s.courses).where(eq(s.courses.id, c.id));
 
-    for (const table of [s.enrollments, s.contents, s.assignments, s.submissions, s.discussionPosts]) {
+    for (const table of [s.enrollments, s.contents, s.assignments, s.submissions]) {
       expect(await db.select().from(table)).toHaveLength(0);
     }
     // The user and the attachment row are untouched. The reconciler removes

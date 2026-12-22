@@ -1,0 +1,21 @@
+id,teacher_id,title,description,invite_code,created_at
+ac63a0cf-c1ea-4e38-b5ea-12cb2e66d1ee,ceb8130f-d2d9-434f-af08-af28f40e6cef,Programming Fundamentals,Build a small command-line gradebook.,INV-05,2026-09-17T12:00:00Z
+66f38571-d78b-474f-98a7-65d3a88b5a84,b6d84ad5-cdd0-4a60-8a6a-0a4ed59d5079,Discrete Mathematics,Model relationships and reason about finite structures.,INV-06,2026-09-17T12:04:00Z
+24c5f172-bb6e-4303-befe-f378f487a1e6,ceb8130f-d2d9-434f-af08-af28f40e6cef,Data Structures,Choose a structure for a collection of changing records.,INV-07,2026-09-17T12:08:00Z
+7dd1d2ea-2da1-47e4-8847-b0ed539c38a9,b6d84ad5-cdd0-4a60-8a6a-0a4ed59d5079,Relational Databases,Design a library catalog and query its lending history.,INV-08,2026-09-17T12:12:00Z
+263abcbd-02b2-44bb-a788-1dd106547381,ceb8130f-d2d9-434f-af08-af28f40e6cef,Web Development,Build an accessible timetable for a student club.,INV-09,2026-09-17T12:16:00Z
+2295d594-6f7a-49ad-bae9-5dc4c80b2604,b6d84ad5-cdd0-4a60-8a6a-0a4ed59d5079,Computer Networks,Trace a request from a laptop to an application server.,INV-10,2026-09-17T12:20:00Z
+ba8054ed-14a3-473e-888d-cdc4e217fef6,ceb8130f-d2d9-434f-af08-af28f40e6cef,Operating Systems,Explore how the operating system schedules and protects running programs.,INV-11,2026-09-17T12:24:00Z
+d2eb1353-a2b8-4aa7-ba8d-ebe4b916b0fa,b6d84ad5-cdd0-4a60-8a6a-0a4ed59d5079,Software Testing,Plan and evaluate tests for an online booking workflow.,INV-12,2026-09-17T12:28:00Z
+2b903745-38b9-4329-aac1-7e66b07bed98,ceb8130f-d2d9-434f-af08-af28f40e6cef,User Interface Design,Prototype an appointment form and test it with users.,INV-13,2026-09-17T12:32:00Z
+1f73a149-e186-437b-a9e9-b23867d1c9ed,b6d84ad5-cdd0-4a60-8a6a-0a4ed59d5079,Data Visualization,Turn a public transport dataset into a readable dashboard.,INV-14,2026-09-17T12:36:00Z
+59205884-df11-469d-b58a-e4bb7b9e722a,ceb8130f-d2d9-434f-af08-af28f40e6cef,Algorithms,Compare solutions to common search and scheduling problems.,INV-15,2026-09-17T12:40:00Z
+cf965cbf-c2d5-4392-8ec3-da53e567d45e,b6d84ad5-cdd0-4a60-8a6a-0a4ed59d5079,Object-Oriented Programming,Model a ticketing system with reusable components.,INV-16,2026-09-17T12:44:00Z
+1c9e7901-8aff-4d20-96e3-482bbd01a878,ceb8130f-d2d9-434f-af08-af28f40e6cef,Project Management,Plan a release for a small software team.,INV-17,2026-09-17T12:48:00Z
+6ef30385-39eb-4bc4-84e5-8c9c095adef3,b6d84ad5-cdd0-4a60-8a6a-0a4ed59d5079,Requirements Engineering,Collect and validate requirements for a student portal.,INV-18,2026-09-17T12:52:00Z
+4f45fe6d-08eb-4eae-9346-1221031f29f3,ceb8130f-d2d9-434f-af08-af28f40e6cef,Mobile Development,Develop a phone app for keeping field notes.,INV-19,2026-09-17T12:56:00Z
+9a6a325f-97fa-4761-93ff-97f18a6b4ae3,b6d84ad5-cdd0-4a60-8a6a-0a4ed59d5079,Computer Graphics,Create a small scene using geometric transformations.,INV-20,2026-09-17T13:00:00Z
+eb8e7010-bc36-4f4f-8880-f26d531017af,ceb8130f-d2d9-434f-af08-af28f40e6cef,Applied Statistics,Analyze a sample of daily travel times.,INV-21,2026-09-17T13:04:00Z
+1eef65a3-75d2-4b0a-878e-19b889e7bdf9,b6d84ad5-cdd0-4a60-8a6a-0a4ed59d5079,Cloud Computing,Plan the deployment of a web service and measure its resource use.,INV-22,2026-09-17T13:08:00Z
+a5e458dc-ca52-4de9-99c9-5300e1724ca9,ceb8130f-d2d9-434f-af08-af28f40e6cef,Technical Writing,Produce a concise installation and troubleshooting guide.,INV-23,2026-09-17T13:12:00Z
+63c10f57-cb57-4724-a9c7-62492e3f9009,b6d84ad5-cdd0-4a60-8a6a-0a4ed59d5079,Software Architecture,Document a course platform and compare design decisions.,INV-24,2026-09-17T13:16:00Z

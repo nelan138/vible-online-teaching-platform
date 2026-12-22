@@ -1,0 +1,4 @@
+id,uploader_id,storage_key,file_name,mime_type,size_bytes,created_at
+98ecd451-92b5-461a-abd3-0dd47cf26c02,c67b6ee2-b419-4c5b-9973-02d0c3dcaedb,courses/20bf71a0-cd9e-450f-a5e3-36faa418646d/attachments/98ecd451-92b5-461a-abd3-0dd47cf26c02.bin,lesson.zip,application/zip,356,2026-11-25T11:58:00Z
+c0a13f0b-6afc-46e4-9721-a2d8a5ec4659,1503a83e-6146-4f3e-aa52-4bfb193b2401,assignments/f7abf901-0fbb-409e-94da-993ea5fca1cc/submissions/1503a83e-6146-4f3e-aa52-4bfb193b2401/c0a13f0b-6afc-46e4-9721-a2d8a5ec4659.bin,a.zip,application/zip,307,2026-12-21T11:59:00Z
+8fbe3418-1f84-4287-9ef7-4bb3956c25d6,1503a83e-6146-4f3e-aa52-4bfb193b2401,assignments/7e3dbd23-0e6a-40c4-bb6a-bb16b38b0548/submissions/1503a83e-6146-4f3e-aa52-4bfb193b2401/8fbe3418-1f84-4287-9ef7-4bb3956c25d6.bin,access.zip,application/zip,261,2026-12-16T11:59:00Z

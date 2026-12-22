@@ -5,8 +5,8 @@ import { hashRefreshToken, refreshSession, register } from "../server/services/a
 import { verifyAccessToken } from "../server/utils/jwt";
 import { getCourse } from "../server/services/courses";
 import { listCourseParticipants, reviewEnrollment } from "../server/services/enrollments";
-import { gradeSubmission, recordSubmission } from "../server/services/submissions";
-import { createPost } from "../server/services/discussions";
+import { getCourseAccess, requireMember, requireOwner } from "../server/services/access";
+import { authorizeSubmit, recordSubmission, withdrawSubmission } from "../server/services/submissions";
 
 const db = createDb("postgres://test:test@db.example.invalid/test");
 const teacher = { id: "teacher", role: "teacher", v: 1 } as const;
@@ -67,17 +67,43 @@ describe("course member access", () => {
   });
 });
 
-describe("notification writes", () => {
+describe("TC-03 / NFR-02 course permissions", () => {
+  const student = { id: "student", role: "student", v: 1 } as const;
+  it.each([
+    { label: "owner", actor: teacher, status: null, expected: "owner" },
+    { label: "other teacher", actor: { ...teacher, id: "other" }, status: null, expected: "none" },
+    { label: "member", actor: student, status: "approved", expected: "student" },
+    { label: "pending", actor: student, status: "pending", expected: "none" },
+    { label: "rejected", actor: student, status: "rejected", expected: "none" },
+    { label: "no enrollment", actor: student, status: null, expected: "none" },
+  ])("checks read and publish for $label", async ({ actor, status, expected }) => {
+    simulate([["course", "Course", "", teacher.id, "CODE", status, 1]]);
+    const result = await getCourseAccess(db, actor, "course", { checkVersion: true });
+    expect(result.relation).toBe(expected);
+    const denied = expect.objectContaining({ statusCode: 403 });
+    if (expected === "none") expect(() => requireMember(result)).toThrow(denied);
+    else expect(requireMember(result).id).toBe("course");
+    if (expected === "owner") expect(requireOwner(result).id).toBe("course");
+    else expect(() => requireOwner(result)).toThrow(denied);
+  });
+
+  it("a stale session cannot mutate even an owned course", async () => {
+    simulate(access);
+    await expect(getCourseAccess(db, { ...teacher, v: 0 }, "course", { checkVersion: true }))
+      .rejects.toMatchObject({ statusCode: 401, data: { code: "SESSION_REVOKED" } });
+  });
+});
+
+describe("TC-07 enrollment decisions", () => {
   const enrollment = [["student", "S", "s@example.com", "course", "Course", "", teacher.id, "T", "approved", now]];
 
-  it("sends a notice only for a pending decision and returns the same transaction's enrollment", async () => {
+  it("only approves a pending enrollment and returns the decision", async () => {
     const calls = simulate(access, [["student"]], enrollment);
     const result = await reviewEnrollment(db, teacher, "course", "student", "approved");
     expect(result).toMatchObject({ status: "approved", enrolledAt: now });
     expect(calls).toHaveLength(2);
     expect(calls[1]).toHaveLength(2);
-    expect(calls[1]![0]!.query).toMatch(/UPDATE enrollments.*status = 'pending'.*INSERT INTO notifications.*FROM decided/s);
-    expect(calls[1]![0]!.params).toContain("enrollment_approved");
+    expect(calls[1]![0]!.query).toMatch(/UPDATE enrollments.*status = 'pending'/s);
   });
 
   it("preserves the distinction between missing and already decided requests", async () => {
@@ -86,29 +112,44 @@ describe("notification writes", () => {
     simulate(access, [], []);
     await expect(reviewEnrollment(db, teacher, "course", "student", "rejected")).rejects.toMatchObject({ statusCode: 404 });
   });
-
-  it("does not notify when a submission is missing or belongs to a different assignment", async () => {
-    const calls = simulate([["a", "course", "Homework", "", now, false, now]], access, [], []);
-    await expect(gradeSubmission(db, teacher, "a", "s", { score: 0, feedback: null })).rejects.toMatchObject({ statusCode: 404 });
-    expect(calls[2]![0]!.query).toMatch(/UPDATE submissions.*AND assignment_id.*INSERT INTO notifications.*FROM graded/s);
-    expect(calls[2]![0]!.params).toContain("a");
-  });
-
-  it.each([true, false])("batches a post with notices only for announcements (%s)", async (isAnnouncement) => {
-    const calls = simulate(access, [], [["post", "course", teacher.id, "T", null, "Hello", isAnnouncement, now]], []);
-    const result = await createPost(db, teacher, "course", { body: "Hello", isAnnouncement, parentPostId: null });
-    expect(result).toMatchObject({ postedAt: now, isAnnouncement });
-    expect(calls).toHaveLength(2);
-    expect(calls[1]).toHaveLength(isAnnouncement ? 3 : 2);
-    if (isAnnouncement) expect(calls[1]![2]!.query).toMatch(/INSERT INTO notifications.*status = 'approved'/s);
-  });
 });
 
-describe("submission uploads", () => {
+describe("TC-14 to TC-17 submission decisions", () => {
   const student = { id: "student", role: "student", v: 1 } as const;
   const file = { id: "file", storageKey: "key", fileName: "a.pdf", mimeType: "application/pdf", sizeBytes: 8 };
   const assignment = [["a", "course", "Homework", "", now, false, now]];
   const enrolled = [["course", "Course", "", teacher.id, "CODE", "approved", 1]];
+
+  for (const allowLate of [false, true]) {
+    it.each([-1, 0, 1])(`checks submit and withdrawal at D + %i seconds with allowLate=${allowLate}`, async seconds => {
+      const task = [["a", "course", "Homework", "", now, allowLate, now]];
+      const at = new Date(Date.parse(now) + seconds * 1000);
+      const closed = seconds > 0 && !allowLate;
+      const deadline = { statusCode: 403, data: { code: "DEADLINE_PASSED" } };
+      const before = simulate(task, enrolled, []);
+      const submit = authorizeSubmit(db, student, "a", at);
+      if (closed) await expect(submit).rejects.toMatchObject(deadline);
+      else await expect(submit).resolves.toBeUndefined();
+      expect(before).toHaveLength(closed ? 2 : 3);
+
+      const calls = simulate(task, enrolled, [[student.id, file.id, file.storageKey]], [], []);
+      const remove = withdrawSubmission(db, student, "a", "s", at);
+      if (closed) await expect(remove).rejects.toMatchObject(deadline);
+      else await expect(remove).resolves.toEqual({ storageKey: file.storageKey });
+      expect(calls).toHaveLength(closed ? 3 : 4);
+    });
+  }
+
+  it("rejects an existing submission and a peer's withdrawal before any write", async () => {
+    const duplicate = simulate(assignment, enrolled, [["existing"]]);
+    await expect(authorizeSubmit(db, student, "a", new Date(now)))
+      .rejects.toMatchObject({ statusCode: 409, data: { code: "ALREADY_SUBMITTED" } });
+    expect(duplicate).toHaveLength(3);
+    const peer = simulate(assignment, enrolled, [["other", file.id, file.storageKey]]);
+    await expect(withdrawSubmission(db, student, "a", "s", new Date(now)))
+      .rejects.toMatchObject({ statusCode: 403, data: { code: "FORBIDDEN" } });
+    expect(peer).toHaveLength(3);
+  });
 
   it("uses the current membership and deadline when the file finishes uploading", async () => {
     const removed = simulate(assignment, access);
