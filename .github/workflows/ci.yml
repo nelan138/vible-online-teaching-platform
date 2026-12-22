@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  web-ci:
+    name: Web CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: src/web
+    env:
+      NUXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+      PLAYWRIGHT_HTML_OPEN: "never"
+      E2E_BASE_URL: http://127.0.0.1:3000
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: vible
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d vible"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 10
+
+      s3mock:
+        image: adobe/s3mock@sha256:ab01a6946750f451ca215a47e91030695b260e4003b8a5a6201d25029b8fca92
+        env:
+          COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: vible-files
+        ports:
+          - "9090:9090"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: src/web/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.14.0"
+          cache: pnpm
+          cache-dependency-path: src/web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build Render bundle
+        run: pnpm build:render
+
+      - name: Run unit tests with coverage
+        run: pnpm test:coverage --reporter=default --reporter=junit --outputFile.junit=test-results/unit.xml
+
+      # The proxy creates its control tables once at startup, after Postgres passes its health check.
+      - name: Start Neon HTTP proxy and verify services
+        run: |
+          echo '127.0.0.1 db.localtest.me' | sudo tee -a /etc/hosts
+          docker run --rm -d --name neon-proxy \
+            --network "${{ job.services.postgres.network }}" \
+            -p 127.0.0.1:4444:4444 \
+            -e PG_CONNECTION_STRING=postgres://postgres:postgres@postgres:5432/vible \
+            ghcr.io/timowilhelm/local-neon-http-proxy@sha256:cd2ae14edf2feafbc3330492de5c80506f77274c3bd013154cdef697bdeb768a
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors --max-time 5 \
+            -H 'Content-Type: application/json' \
+            -H 'Neon-Connection-String: postgres://postgres:postgres@db.localtest.me:5432/vible' \
+            -d '{"query":"SELECT 1","params":[]}' \
+            http://db.localtest.me:4444/sql
+          curl -fsSI --retry 20 --retry-delay 1 --retry-all-errors --max-time 5 \
+            http://127.0.0.1:9090/vible-files
+
+      # These tests create and reset vible_test. The running app uses a separate vible database.
+      - name: Run database tests
+        run: pnpm test:db --testTimeout=15000 --reporter=default --reporter=junit --outputFile.junit=test-results/db.xml
+
+      - name: Migrate app database
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/vible
+        run: pnpm db:migrate
+
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Run API and browser tests against the Render build
+        env:
+          HOST: 127.0.0.1
+          PORT: "3000"
+          NUXT_PUBLIC_APP_ORIGIN: ${{ env.E2E_BASE_URL }}
+          NUXT_DATABASE_URL: postgres://postgres:postgres@db.localtest.me:5432/vible
+          AWS_ENDPOINT_URL_S3: http://127.0.0.1:9090
+          AWS_REGION: us-east-1
+          AWS_ACCESS_KEY_ID: test
+          AWS_SECRET_ACCESS_KEY: test
+        run: |
+          NUXT_JWT_SECRET="$(openssl rand -base64 32)" node .output/server/index.mjs &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors --max-time 5 "$E2E_BASE_URL/api/health"
+          pnpm test:e2e --reporter=default --reporter=junit --outputFile.junit=test-results/api.xml
+          pnpm test:browser --workers=1 --reporter=line,html --output=test-results/browser
+
+      - name: Stop Neon proxy
+        if: always()
+        run: docker stop neon-proxy || true
+
+      - name: Upload test and coverage results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-ci-results
+          path: |
+            src/web/coverage/
+            src/web/test-results/*.xml
+            src/web/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
