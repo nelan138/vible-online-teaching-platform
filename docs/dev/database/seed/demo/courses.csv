@@ -1,0 +1,3 @@
+id,teacher_id,title,description,invite_code,created_at
+20bf71a0-cd9e-450f-a5e3-36faa418646d,c67b6ee2-b419-4c5b-9973-02d0c3dcaedb,Software Engineering,Plan and test a course enrollment feature from the first user story through acceptance testing.,INV-01,2026-09-17T12:00:00Z
+094cc528-8d09-4875-ac90-ea3989982553,e66ca388-0d8e-4fa9-98dc-a940dd2ad2d4,Databases,Design a relational schema for a course catalog and query its enrollment records.,INV-02,2026-09-17T12:30:00Z

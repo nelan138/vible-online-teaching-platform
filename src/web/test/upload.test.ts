@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { MAX_UPLOAD_BYTES } from "#shared/upload";
+import { fakeR2 } from "./bucket";
 import { conflict } from "../server/utils/errors";
-import { UploadError, deleteOnFailure, uploadWriteRejected, uploadToR2, type R2Like } from "../server/utils/upload";
+import { UploadError, deleteOnFailure, uploadWriteRejected, uploadToR2, validateUploadHeaders, type R2Like } from "../server/utils/upload";
 
 const PDF = [0x25, 0x50, 0x44, 0x46, 0x2d]; // %PDF-
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -25,28 +26,6 @@ function file(magic: number[], size: number, chunkSize = 64 * 1024) {
   return { body, bytes };
 }
 
-/** Fake bucket that drains the stream like the real binding does. */
-function fakeR2() {
-  const stored = new Map<string, { bytes: Uint8Array; contentType?: string }>();
-  const r2 = {
-    put: vi.fn(async (key: string, value: ReadableStream<Uint8Array> | ArrayBuffer, options?: { httpMetadata?: { contentType?: string } }) => {
-      const parts: Uint8Array[] = [];
-      if (value instanceof ArrayBuffer) parts.push(new Uint8Array(value));
-      else for await (const chunk of value as unknown as AsyncIterable<Uint8Array>) parts.push(chunk);
-      const total = parts.reduce((n, p) => n + p.byteLength, 0);
-      const bytes = new Uint8Array(total);
-      let o = 0;
-      for (const p of parts) {
-        bytes.set(p, o);
-        o += p.byteLength;
-      }
-      stored.set(key, { bytes, contentType: options?.httpMetadata?.contentType });
-    }),
-    delete: vi.fn(async (key: string) => void stored.delete(key)),
-  };
-  return { r2: r2 as R2Like & typeof r2, stored };
-}
-
 function headers(size: number, name: string, type: string) {
   return { contentLength: String(size), contentType: type, fileName: encodeURIComponent(name) };
 }
@@ -60,7 +39,18 @@ async function status(p: Promise<unknown>): Promise<number | undefined> {
   return undefined;
 }
 
-describe("uploadToR2 (NFR-08)", () => {
+describe("TC-10 / TC-18 size validation before content sniffing", () => {
+  it.each([1, 20_971_519, 20_971_520])("accepts a declared length of %i", (size) => {
+    expect(validateUploadHeaders(headers(size, "a.zip", "application/zip")).contentLength).toBe(size);
+  });
+
+  it.each([[0, 400], [20_971_521, 413]])("rejects a declared length of %i", (size, status) => {
+    expect(() => validateUploadHeaders(headers(size, "a.zip", "application/zip")))
+      .toThrow(expect.objectContaining({ status }));
+  });
+});
+
+describe("uploadToR2 (BR-06, NFR-06)", () => {
   it.each(["a", "Lesson 1\r\nBài tập\t週末"])("preserves UTF-8 text across single-byte chunks (%s)", async (text) => {
     const { r2, stored } = fakeR2();
     const bytes = new TextEncoder().encode(text);

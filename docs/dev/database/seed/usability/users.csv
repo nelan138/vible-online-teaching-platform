@@ -1,0 +1,7 @@
+id,email,password_hash,name,role,token_version,created_at
+8c7f6ecd-310e-4581-bf2b-b683b7ac73f1,guide@vible.test,[redacted],Ngô Thanh Mai,teacher,1,2026-09-03T12:20:00Z
+7ea4ed06-5b1c-41af-9203-870c66c52cfd,usability01@vible.test,[redacted],Participant 01,student,1,2026-09-03T12:21:00Z
+11aed1c5-d92b-4a3b-9c76-76855917492a,usability02@vible.test,[redacted],Participant 02,student,1,2026-09-03T12:22:00Z
+a3dc2872-ee6b-4bd2-888d-ddce19025580,usability03@vible.test,[redacted],Participant 03,student,1,2026-09-03T12:23:00Z
+dc93e18c-ec63-47ec-ad81-0a0be53d00cc,usability04@vible.test,[redacted],Participant 04,student,1,2026-09-03T12:24:00Z
+113b43a8-18fb-4813-975c-7d2fcab97c3e,usability05@vible.test,[redacted],Participant 05,student,1,2026-09-03T12:25:00Z

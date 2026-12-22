@@ -1,0 +1,5 @@
+id,course_id,title,description,due_at,allow_late,created_at
+f7abf901-0fbb-409e-94da-993ea5fca1cc,20bf71a0-cd9e-450f-a5e3-36faa418646d,Enrollment user story,Write one student story and two acceptance criteria for joining a course.,2026-12-31T12:00:00Z,false,2026-12-09T12:00:00Z
+c94797cf-d477-4102-94db-dd0ee1de2229,20bf71a0-cd9e-450f-a5e3-36faa418646d,Enrollment test cases,"Describe the setup, steps and expected results for a valid invitation and an invalid code.",2026-12-31T12:00:00Z,true,2026-12-09T12:10:00Z
+7e3dbd23-0e6a-40c4-bb6a-bb16b38b0548,20bf71a0-cd9e-450f-a5e3-36faa418646d,Course access rules,List who can read and publish material while a request awaits approval.,2026-12-17T12:00:00Z,false,2026-12-02T12:00:00Z
+00af4bc8-6601-4c9b-b513-87338f06cbcf,20bf71a0-cd9e-450f-a5e3-36faa418646d,Roster review,Draw the enrollment states and explain what changes when a teacher removes a student.,2026-12-17T12:00:00Z,true,2026-12-02T12:10:00Z

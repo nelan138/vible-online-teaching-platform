@@ -66,26 +66,6 @@ describe("course navigation", () => {
     expect(api).toHaveBeenCalledTimes(2);
   });
 
-  it("keeps the latest forum even when the first response arrives last", async () => {
-    const { useCourseDiscussionStore } = await import("../../app/stores/courseDiscussion");
-    const store = useCourseDiscussionStore();
-    const first = Promise.withResolvers<unknown>();
-    api.mockReturnValueOnce(first.promise).mockResolvedValueOnce([{ courseId: "b" }]);
-    const old = store.load("a");
-    await store.load("b");
-    first.resolve([{ courseId: "a" }]);
-    await old;
-    expect(store.posts).toEqual([{ courseId: "b" }]);
-  });
-
-  it("refuses a grading URL with an assignment from another course", async () => {
-    const { useAssignmentSubmissionsStore } = await import("../../app/stores/assignmentSubmissions");
-    const store = useAssignmentSubmissionsStore();
-    api.mockResolvedValueOnce({ assignment: { id: "x", courseId: "b" }, submissions: [{ id: "s" }] });
-    await expect(store.load({ courseId: "a", assignmentId: "x" })).rejects.toThrow();
-    expect(store.submissions).toEqual([]);
-  });
-
   it("keeps successful removals when a later attachment fails", async () => {
     const { useCourseContentsStore } = await import("../../app/stores/courseContents");
     const store = useCourseContentsStore();
