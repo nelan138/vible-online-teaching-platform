@@ -3,8 +3,16 @@ const useCourseDetailsStore = defineStore("course-details", {
    state: () => ({ course: null as Course | null }),
    actions: {
       async download(attachmentId: string) {
-         // Let $fetch distinguish binary files from JSON errors for session refresh.
-         return useApi()<Blob>(`/api/attachments/${attachmentId}`);
+         return useApi()<Blob>(`/api/attachments/${attachmentId}`, {
+            responseType: "blob",
+            // ofetch also reads error bodies as blobs. Preserve the API error code and message.
+            async onResponseError({ response }: { response: { _data?: unknown } }) {
+               const body = response._data;
+               if (body instanceof Blob && body.type.startsWith("application/json")) {
+                  response._data = await new Response(body).json().catch(() => undefined);
+               }
+            },
+         });
       },
 
       /** `course` is `null` when the course does not exist or the user may not see it. */

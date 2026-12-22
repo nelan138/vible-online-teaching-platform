@@ -27,11 +27,6 @@ const courseColumns = {
   teacherName: users.name,
 };
 
-function toDto(row: { inviteCode: string } & Omit<Course, "inviteCode">, showCode: boolean): Course {
-  const { inviteCode, ...rest } = row;
-  return showCode ? { ...rest, inviteCode } : rest;
-}
-
 /** FR-02A. Teacher only (the route checks the role). */
 export async function createCourse(db: Db, user: SessionUser, input: CreateCourseInput): Promise<Course> {
   await assertSessionCurrent(db, user);
@@ -46,7 +41,7 @@ export async function createCourse(db: Db, user: SessionUser, input: CreateCours
           inviteCode: generateInviteCode(),
         })
         .returning({ id: courses.id });
-      return getCourseDto(db, user, row!.id);
+      return getCourseDto(db, row!.id);
     } catch (e) {
       if (pgErrorCode(e) !== PG_UNIQUE_VIOLATION) throw e;
     }
@@ -55,16 +50,15 @@ export async function createCourse(db: Db, user: SessionUser, input: CreateCours
 }
 
 export async function listTeacherCourses(db: Db, user: SessionUser): Promise<Course[]> {
-  const rows = await db
+  return db
     .select(courseColumns)
     .from(courses)
     .innerJoin(users, eq(users.id, courses.teacherId))
     .where(eq(courses.teacherId, user.id))
     .orderBy(desc(courses.createdAt));
-  return rows.map((r) => toDto(r, true));
 }
 
-async function getCourseDto(db: Db, user: SessionUser, courseId: string): Promise<Course> {
+async function getCourseDto(db: Db, courseId: string): Promise<Course> {
   const [row] = await db
     .select(courseColumns)
     .from(courses)
@@ -72,13 +66,13 @@ async function getCourseDto(db: Db, user: SessionUser, courseId: string): Promis
     .where(eq(courses.id, courseId))
     .limit(1);
   if (!row) throw notFound("Course");
-  return toDto(row, row.teacherId === user.id);
+  return row;
 }
 
 /** BR-04: owner and approved students only. */
 export async function getCourse(db: Db, user: SessionUser, courseId: string): Promise<Course> {
   requireMember(await getCourseAccess(db, user, courseId, { checkVersion: false }));
-  return getCourseDto(db, user, courseId);
+  return getCourseDto(db, courseId);
 }
 
 export async function updateCourse(
@@ -95,7 +89,7 @@ export async function updateCourse(
       ...(input.description !== undefined && { description: input.description }),
     })
     .where(and(eq(courses.id, courseId), eq(courses.teacherId, user.id)));
-  return getCourseDto(db, user, courseId);
+  return getCourseDto(db, courseId);
 }
 
 /**

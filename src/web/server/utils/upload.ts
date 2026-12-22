@@ -40,7 +40,7 @@ export interface ValidatedUpload {
   contentLength: number;
   mimeType: string;
   fileName: string;
-  signature: readonly number[];
+  signature: readonly number[] | null;
 }
 
 export interface UploadResult {
@@ -122,6 +122,21 @@ async function readHead(reader: ReadableStreamDefaultReader<Uint8Array>) {
   return head;
 }
 
+/** Flush on the last declared byte. R2 can commit the full length before the next pull. */
+function checkText(decoder: TextDecoder, chunk: Uint8Array, final: boolean) {
+  let text: string;
+  try {
+    text = decoder.decode(chunk, { stream: !final });
+  } catch {
+    throw new UploadError(415, "Use UTF-8 encoding for text files.");
+  }
+  // Allow tabs and line breaks, reject binary control characters.
+  // eslint-disable-next-line no-control-regex
+  if (/[\x00-\x08\x0b\x0e-\x1f\x7f]/.test(text)) {
+    throw new UploadError(415, "The file contains binary data.");
+  }
+}
+
 /**
  * Validates and streams one upload into R2 under `key`. Throws `UploadError`
  * with the status the route should return; nothing is written to R2 unless
@@ -144,13 +159,20 @@ export async function uploadToR2(
 
   const reader = body.getReader();
   const head = await readHead(reader);
-  if (!matchesSignature(head, meta.signature)) {
+  const decoder = meta.signature ? null : new TextDecoder("utf-8", { fatal: true });
+  try {
+    if (decoder) checkText(decoder, head, head.byteLength >= meta.contentLength);
+    if (meta.signature && !matchesSignature(head, meta.signature)) {
+      throw new UploadError(415, "The file content does not match its type.");
+    }
+  } catch (error) {
     await reader.cancel().catch(() => {});
-    throw new UploadError(415, "The file content does not match its type.");
+    throw error;
   }
 
   // Re-assemble: head bytes first, then the rest of the body.
   let received = 0;
+  let textError: UploadError | undefined;
   const rest = new ReadableStream<Uint8Array>({
     start(controller) {
       received += head.byteLength;
@@ -159,6 +181,16 @@ export async function uploadToR2(
     async pull(controller) {
       const { done, value } = await reader.read();
       if (done) return controller.close();
+      if (decoder) {
+        try {
+          checkText(decoder, value, received + value.byteLength >= meta.contentLength);
+        } catch (error) {
+          // FixedLengthStream can replace the validation error when it aborts.
+          if (error instanceof UploadError) textError = error;
+          await reader.cancel().catch(() => {});
+          throw error;
+        }
+      }
       received += value.byteLength;
       controller.enqueue(value);
     },
@@ -178,7 +210,9 @@ export async function uploadToR2(
       const buffer = await new Response(rest.pipeThrough(lengthChecker(meta.contentLength))).arrayBuffer();
       await r2.put(key, buffer, { httpMetadata: { contentType: meta.mimeType } });
     }
-  } catch {
+  } catch (error) {
+    if (textError) throw textError;
+    if (error instanceof UploadError) throw error;
     if (received !== meta.contentLength) {
       throw new UploadError(400, "The body length does not match Content-Length.");
     }

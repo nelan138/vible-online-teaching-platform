@@ -12,7 +12,16 @@
          <div>
             <h1 class="mb-12 flex justify-center text-heading-1">Register</h1>
 
-            <UForm :state="state" method="post" class="space-y-4" @submit="emit('submit', { ...$event.data })">
+            <UForm :state="state" method="post" class="space-y-4" @submit="submit">
+               <UFormField label="Display name" name="name" hint="Optional">
+                  <UInput
+                     v-model="state.name"
+                     autocomplete="nickname"
+                     :maxlength="100"
+                     class="w-full"
+                  />
+               </UFormField>
+
                <UFormField label="Email" name="email" required>
                   <UInput
                      v-model="state.email"
@@ -82,19 +91,28 @@
 </template>
 
 <script setup lang="ts">
+import type { RegisterInput } from "#shared/schemas";
+
 defineProps<{ loading?: boolean; errorMessage?: string }>();
 
 const roles = [
    { label: "Student", value: "student" },
    { label: "Teacher", value: "teacher" },
 ];
-const state = reactive<{ email: string; password: string; role: "student" | "teacher" }>({
+const state = reactive<RegisterInput>({
+   name: "",
    email: "",
    password: "",
    role: "student",
 });
 const emit = defineEmits<{
-   submit: [credentials: typeof state];
+   submit: [credentials: RegisterInput];
    googleSignUp: [];
 }>();
+
+function submit() {
+   const { name, ...credentials } = state;
+   const displayName = name?.trim();
+   emit("submit", displayName ? { ...credentials, name: displayName } : credentials);
+}
 </script>

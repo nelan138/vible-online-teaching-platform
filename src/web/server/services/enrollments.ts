@@ -3,8 +3,8 @@ import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "../db/client";
 import { courses, enrollments, users } from "../db/schema";
 import type { SessionUser } from "#shared/auth";
-import type { Enrollment } from "#shared/types/enrollment";
-import { assertSessionCurrent, getCourseAccess, requireOwner } from "./access";
+import type { CourseParticipant, Enrollment } from "#shared/types/enrollment";
+import { assertSessionCurrent, getCourseAccess, requireMember, requireOwner } from "./access";
 import { conflict, notFound } from "../utils/errors";
 
 const student = alias(users, "student");
@@ -81,6 +81,20 @@ export async function listStudentEnrollments(db: Db, user: SessionUser): Promise
     .where(eq(enrollments.studentId, user.id))
     .orderBy(desc(enrollments.requestedAt));
   return rows.map(toDto);
+}
+
+export async function listCourseParticipants(
+  db: Db,
+  user: SessionUser,
+  courseId: string,
+): Promise<CourseParticipant[]> {
+  requireMember(await getCourseAccess(db, user, courseId, { checkVersion: false }));
+  return db
+    .select({ studentId: enrollments.studentId, studentName: student.name })
+    .from(enrollments)
+    .innerJoin(student, eq(student.id, enrollments.studentId))
+    .where(and(eq(enrollments.courseId, courseId), eq(enrollments.status, "approved")))
+    .orderBy(student.name, enrollments.studentId);
 }
 
 export async function listCourseEnrollments(

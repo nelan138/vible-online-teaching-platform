@@ -7,8 +7,8 @@
         class="space-y-4"
         @submit="emit('submit', form.inviteCode.trim())"
       >
-        <UFormField name="inviteCode" label="Invite code" required>
-          <UInput v-model="form.inviteCode" autofocus autocomplete="off" class="w-full" />
+        <UFormField name="inviteCode" label="Invite code" required help="The teacher must approve your request before you can enter the course.">
+          <UInput v-model="form.inviteCode" autofocus autocomplete="off" :maxlength="64" class="w-full" />
         </UFormField>
 
         <p v-if="status.errorMessage" role="alert" class="text-error">
@@ -34,13 +34,13 @@
 <script setup lang="ts">
 import type { DialogStatus } from "~/composables/useDialogSubmit";
 
-defineProps<{ status: DialogStatus }>();
+const props = defineProps<{ status: DialogStatus; initialCode?: string }>();
 const emit = defineEmits<{ submit: [inviteCode: string]; close: [] }>();
-const form = reactive({ inviteCode: "" });
+const form = reactive({ inviteCode: props.initialCode ?? "" });
 
 function validate() {
   return form.inviteCode.trim()
     ? []
-    : [{ name: "inviteCode", message: "Enter the invite code from your teacher." }];
+    : [{ name: "inviteCode", message: "Enter a course invite code." }];
 }
 </script>

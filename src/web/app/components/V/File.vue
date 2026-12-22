@@ -21,6 +21,7 @@ const props = defineProps<{ file: Attachment; downloading?: boolean }>();
 const emit = defineEmits<{ download: [file: Attachment] }>();
 
 const iconsByMimeType: Record<string, string> = {
+   "text/plain": "lucide:file-text",
    "application/zip": "lucide:file-archive",
    "application/pdf": "lucide:file-text",
    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "lucide:file-spreadsheet",

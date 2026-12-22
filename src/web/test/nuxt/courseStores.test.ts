@@ -13,6 +13,23 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("course navigation", () => {
+  it("loads participants separately and discards stale rosters when switching courses", async () => {
+    const { useCourseEnrollmentsStore } = await import("../../app/stores/courseEnrollments");
+    const store = useCourseEnrollmentsStore();
+    const first = Promise.withResolvers<unknown>();
+    const peer = { studentId: "peer", studentName: "Classmate" };
+    api.mockResolvedValueOnce([{ courseId: "a", studentEmail: "student@example.com" }])
+      .mockReturnValueOnce(first.promise).mockResolvedValueOnce([peer]);
+    await store.load("a");
+    const stale = store.loadParticipants("b");
+    expect(store.enrollments).toEqual([]);
+    await store.loadParticipants("c");
+    expect(api).toHaveBeenLastCalledWith("/api/courses/c/participants");
+    first.resolve([]);
+    await stale;
+    expect(store.participants).toEqual([peer]);
+  });
+
   it("ignores a late failure after the next course loads", async () => {
     const { useCourseDetailsStore } = await import("../../app/stores/courseDetails");
     const store = useCourseDetailsStore();
@@ -81,6 +98,17 @@ describe("course navigation", () => {
 });
 
 describe("course files", () => {
+  it.each([true, false])("saves only the changed late setting (%s) and updates the card", async (allowLate) => {
+    const { useCourseAssignmentsStore } = await import("../../app/stores/courseAssignments");
+    const store = useCourseAssignmentsStore();
+    const assignment = { id: "a1", courseId: "a", allowLate: !allowLate };
+    api.mockResolvedValueOnce([assignment]).mockResolvedValueOnce({ ...assignment, allowLate });
+    await store.load("a");
+    await store.update("a1", { allowLate });
+    expect(api).toHaveBeenLastCalledWith("/api/courses/a/assignments/a1", { method: "PATCH", body: { allowLate } });
+    expect(store.assignments[0]?.allowLate).toBe(allowLate);
+  });
+
   it("uploads the selected files first and sends the IDs and normalized date to the assignment endpoint", async () => {
     const { useCourseAssignmentsStore } = await import("../../app/stores/courseAssignments");
     const store = useCourseAssignmentsStore();

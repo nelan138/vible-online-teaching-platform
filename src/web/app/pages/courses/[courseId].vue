@@ -13,12 +13,20 @@
           <h2 class="mb-2 font-semibold wrap-anywhere">{{ course.name }}</h2>
           <div class="flex flex-wrap gap-2 lg:flex-col">
             <NuxtLink :to="path" exact-active-class="text-primary" class="text-link">Content</NuxtLink>
-            <NuxtLink v-if="owner" :to="path + '/roster'" exact-active-class="text-primary" class="text-link">Participants</NuxtLink>
+            <NuxtLink :to="path + '/roster'" exact-active-class="text-primary" class="text-link">Participants</NuxtLink>
             <NuxtLink :to="path + '/forum'" exact-active-class="text-primary" class="text-link">Forum</NuxtLink>
           </div>
-          <div v-if="owner && course.inviteCode" class="mt-4">
+          <div class="mt-4 flex flex-col items-start gap-1">
             <p class="text-sm text-muted">Invite code</p>
             <code class="select-all">{{ course.inviteCode }}</code>
+            <UButton
+              icon="i-lucide-link"
+              label="Copy invite link"
+              size="sm"
+              variant="soft"
+              @click="copyInviteLink"
+            />
+            <p v-if="manualLink" class="max-w-full select-all text-sm wrap-anywhere">{{ manualLink }}</p>
           </div>
           <div v-if="courseLinks.length" class="mt-6 hidden space-y-2 lg:block">
             <h3 class="text-sm text-muted">Explore</h3>
@@ -78,6 +86,22 @@ const loading = ref(false);
 const loadError = ref("");
 const course = computed(() => details.course?.id === courseId ? details.course : null);
 const owner = computed(() => course.value?.teacherId === user.id);
+const manualLink = ref("");
+
+async function copyInviteLink() {
+  if (!course.value) return;
+  const link = new URL("/user/courses", window.location.origin);
+  link.searchParams.set("invite", course.value.inviteCode);
+  try {
+    await navigator.clipboard.writeText(link.href);
+    manualLink.value = "";
+    toast.add({ title: "Invite link copied" });
+  } catch {
+    manualLink.value = link.href;
+    toast.add({ title: "Select and copy the link below the invite code", color: "warning" });
+  }
+}
+
 const courseLinks = computed(() => user.role === "teacher"
   ? teacherCourses.courses
   : enrollments.enrollments

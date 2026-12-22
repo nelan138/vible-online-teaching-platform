@@ -8,8 +8,8 @@ export interface UploadFileType {
   readonly extension: string;
   /** Accepted declared MIME types (lower-case, no parameters). */
   readonly mimeTypes: readonly string[];
-  /** Magic bytes the file must start with. */
-  readonly signature: readonly number[];
+  /** Plain text has no magic bytes and is validated as UTF-8 instead. */
+  readonly signature: readonly number[] | null;
 }
 
 const PDF = [0x25, 0x50, 0x44, 0x46, 0x2d] as const; // %PDF-
@@ -20,6 +20,7 @@ const JPEG = [0xff, 0xd8, 0xff] as const;
 const OOXML = "application/vnd.openxmlformats-officedocument";
 
 export const ALLOWED_UPLOAD_TYPES: readonly UploadFileType[] = [
+  { extension: ".txt", mimeTypes: ["text/plain"], signature: null },
   { extension: ".pdf", mimeTypes: ["application/pdf"], signature: PDF },
   { extension: ".docx", mimeTypes: [`${OOXML}.wordprocessingml.document`], signature: ZIP },
   { extension: ".pptx", mimeTypes: [`${OOXML}.presentationml.presentation`], signature: ZIP },
@@ -36,7 +37,7 @@ export const ALLOWED_UPLOAD_TYPES: readonly UploadFileType[] = [
 
 /** Longest signature, i.e. how many head bytes must be read before sniffing. */
 export const MAX_SIGNATURE_LENGTH = Math.max(
-  ...ALLOWED_UPLOAD_TYPES.map((t) => t.signature.length),
+  ...ALLOWED_UPLOAD_TYPES.map((t) => t.signature?.length ?? 0),
 );
 
 export const MAX_FILE_NAME_LENGTH = 255;

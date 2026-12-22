@@ -23,7 +23,6 @@ export const registerSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
   role: z.enum(USER_ROLES),
-  /** The registration form omits the optional display name. */
   name: trimmed(100).optional(),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;

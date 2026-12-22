@@ -106,7 +106,7 @@
           icon="lucide:log-in"
           label="Join course"
           variant="solid"
-          @click="openJoinCourse"
+          @click="openJoinCourse()"
         />
       </VDropdownMenu>
     </div>
@@ -129,6 +129,7 @@ const teacherCoursesStore = useTeacherCoursesStore();
 const studentEnrollmentsStore = useStudentEnrollmentsStore();
 
 const user: User = route.meta.user;
+const toast = useToast();
 const overlay = useOverlay();
 const menuOpen = ref(false);
 const { mode, selectedIds, select, start, cancel } = useItemSelection();
@@ -224,15 +225,18 @@ function openAddCourse() {
   void showDialog(dialog.result, modal.close);
 }
 
-function openJoinCourse() {
+function openJoinCourse(initialCode = "") {
   menuOpen.value = false;
   const modal = overlay.create(VJoinCourseModal, { destroyOnClose: true });
   const { status, submit } = useDialogSubmit("Could not send the request.");
   const dialog = modal.open({
     status,
+    initialCode,
     async onSubmit(inviteCode) {
-      if (await submit(() => studentEnrollmentsStore.add(user.id, inviteCode))) {
-        if (closeDialog === modal.close) modal.close();
+      const sent = await submit(() => studentEnrollmentsStore.add(user.id, inviteCode));
+      if (sent && closeDialog === modal.close) {
+        modal.close();
+        toast.add({ title: "Join request sent", description: "Waiting for teacher approval." });
       }
     },
   });
@@ -269,6 +273,19 @@ async function loadCourses() {
   }
 }
 void loadCourses();
+
+watch([loading, () => route.query.invite], ([busy, invite]) => {
+  if (busy || loadError.value || invite === undefined || closeDialog) return;
+  const query = { ...route.query };
+  delete query.invite;
+  void navigateTo({ path: route.path, query, hash: route.hash }, { replace: true });
+  if (user.role !== "student") {
+    toast.add({ title: "Only student accounts can join a course", color: "warning" });
+    return;
+  }
+  const code = typeof invite === "string" ? invite.trim() : "";
+  openJoinCourse(code.length <= 64 ? code : "");
+});
 
 const cards = computed<Card[]>(() => {
   if (user.role === "teacher") {

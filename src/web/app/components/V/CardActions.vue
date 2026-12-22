@@ -20,6 +20,12 @@
           <UTextarea v-model="draft" autofocus class="w-full" />
         </UFormField>
 
+        <UCheckbox
+          v-else-if="action === 'Late submissions'"
+          v-model="allowLate"
+          label="Allow late submissions"
+        />
+
         <UCheckboxGroup
           v-else-if="action === 'Remove attachment(s)'"
           v-model="selectedFiles"
@@ -51,22 +57,26 @@ import type { DialogStatus } from "~/composables/useDialogSubmit";
 const props = defineProps<{ kind: "content" | "assignment"; item: Content | Assignment; status: DialogStatus }>();
 const emit = defineEmits<{
   update: [changes: { name: string } | { description: string }];
+  updateLate: [allowLate: boolean];
   removeAttachments: [fileIds: string[]];
   delete: [];
 }>();
-const actions = ["Rename", "Edit description", "Remove attachment(s)", "Delete"] as const;
+const actions = ["Rename", "Edit description", "Late submissions", "Remove attachment(s)", "Delete"] as const;
 type Action = typeof actions[number];
 
 const action = ref<Action>("Rename");
 const open = defineModel<boolean>("open", { required: true });
 const draft = ref("");
+const allowLate = ref(false);
 const selectedFiles = ref<string[]>([]);
 
-const items = computed(() => actions.map(label => ({
-  label,
-  disabled: label === "Remove attachment(s)" && !props.item.files.length,
-  onSelect: () => start(label),
-})));
+const items = computed(() => actions
+  .filter(label => label !== "Late submissions" || props.kind === "assignment")
+  .map(label => ({
+    label,
+    disabled: label === "Remove attachment(s)" && !props.item.files.length,
+    onSelect: () => start(label),
+  })));
 const fileOptions = computed(() => props.item.files.map(file => ({ label: file.name, value: file.id })));
 const destructive = computed(() => action.value === "Delete" || action.value === "Remove attachment(s)");
 const submitLabel = computed(() => action.value === "Delete" ? "Delete" : destructive.value ? "Remove" : "Save");
@@ -77,6 +87,7 @@ const deleteMessage = computed(() => {
     : "This will delete the course content and its attachments.";
 });
 const canSave = computed(() => {
+  if (action.value === "Late submissions") return "allowLate" in props.item && allowLate.value !== props.item.allowLate;
   if (action.value === "Rename") return Boolean(draft.value.trim());
   if (action.value === "Remove attachment(s)") return selectedFiles.value.length > 0;
   return true;
@@ -84,6 +95,7 @@ const canSave = computed(() => {
 
 function start(next: Action) {
   action.value = next;
+  if (next === "Late submissions" && "allowLate" in props.item) allowLate.value = props.item.allowLate;
   draft.value = next === "Rename" ? props.item.name : props.item.description;
   selectedFiles.value = [];
   open.value = true;
@@ -92,6 +104,9 @@ function start(next: Action) {
 function save() {
   if (props.status.saving || !canSave.value) return;
   switch (action.value) {
+    case "Late submissions":
+      emit("updateLate", allowLate.value);
+      break;
     case "Rename":
       emit("update", { name: draft.value.trim() });
       break;
