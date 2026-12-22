@@ -2,6 +2,16 @@
 
 Use [PA4 §§2–6](../../pa/PA4/T06-PA4.pdf) for expected outcomes. Run commands from `src/web` against an isolated build. Keep each actor in a separate session. Use a new database and test bucket for each run that needs an exact starting count. The automated fixtures create their own accounts and records. Nothing reads the reference CSVs.
 
+## Pull request checks
+
+[Web CI](../../.github/workflows/ci.yml) runs on every pull request and merge queue entry. It checks lint and types, builds the Node server for Render, then runs the unit, database, API and Chromium suites.
+
+Each run gets fresh PostgreSQL, a local Neon HTTP proxy and a disposable S3Mock bucket. The database suite creates and resets `vible_test`. The API and browser suites use the built server with a separate migrated `vible` database. Their fixtures seed accounts, records and files without deployment credentials or the placeholder data from `db:seed`.
+
+Download **web-ci-results** from the workflow run for unit coverage, Vitest JUnit XML and the Playwright HTML report. Reports produced before a failure remain available for 14 days. Deployed smoke checks, performance measurements and manual acceptance run separately.
+
+To gate merges, select **Web CI** as a required status check for `main` after its first successful GitHub run. The workflow itself leaves branch protection and Render settings unchanged.
+
 ## Automated cases
 
 | PA4 cases | What the tests check | Files |
