@@ -12,7 +12,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
    if (import.meta.server) return;
 
    const user = useState<User | null>("auth-user", () => null);
-   const { $api, $refreshSession } = useNuxtApp();
+   const { $api, $refreshSession, isHydrating, hooks } = useNuxtApp();
    const isPublic = PUBLIC_PATHS.includes(to.path);
 
    // Public pages probe the session once per page load, not on every navigation.
@@ -34,6 +34,17 @@ export default defineNuxtRouteMiddleware(async (to) => {
             throw error;
          }
       }
+   }
+
+   if (to.path === "/") {
+      const destination = user.value ? "/user/dashboard" : "/account/login";
+      if (!isHydrating) return navigateTo(destination);
+
+      // Hydrate the server-rendered loading screen before replacing it.
+      hooks.hookOnce("app:mounted", async () => {
+         await navigateTo(destination, { replace: true });
+      });
+      return;
    }
 
    if (user.value) {
