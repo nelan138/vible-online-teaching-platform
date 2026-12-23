@@ -1,5 +1,5 @@
 <template>
-  <UContainer class="py-8">
+  <div class="py-8">
     <UButton
       icon="lucide:arrow-left"
       variant="link"
@@ -7,12 +7,12 @@
       :to="`/courses/${courseId}#assignment-${assignmentId}`"
     />
 
-    <div v-if="loadError" class="space-y-3 py-6" role="alert">
+    <div v-if="loadError" class="space-y-3 py-6">
       <p class="text-error">{{ loadError }}</p>
       <UButton label="Retry" @click="loadSubmissions" />
     </div>
-    <p v-else-if="!assignment" role="status">Loading submissions…</p>
-    <section v-else class="py-6" aria-labelledby="submissions-heading">
+    <p v-else-if="!assignment">Loading submissions…</p>
+    <section v-else class="py-6">
       <h2 id="submissions-heading" class="text-heading-2">
         {{ assignment.name }}
       </h2>
@@ -71,7 +71,7 @@
             <UTextarea v-model="feedback" class="w-full" :rows="4" />
           </UFormField>
 
-          <p v-if="errorMessage" role="alert" class="text-error">
+          <p v-if="errorMessage" class="text-error">
             {{ errorMessage }}
           </p>
 
@@ -88,7 +88,7 @@
         </form>
       </template>
     </UModal>
-  </UContainer>
+  </div>
 </template>
 
 <script setup lang="ts">

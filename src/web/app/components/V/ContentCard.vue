@@ -11,13 +11,13 @@
                 open && 'rotate-90',
               ],
             }"
-            :aria-label="title"
+            :title="title"
             class="rounded-full"
             size="xl"
             color="primary"
           />
 
-          <div class="min-w-0 flex-1 wrap-anywhere">
+          <div class="min-w-0 grow basis-48 wrap-anywhere">
             <h2 class="text-xl font-bold">{{ title }}</h2>
 
             <p v-if="open" class="text-muted">{{ description }}</p>
@@ -34,7 +34,7 @@
       </template>
 
       <template #content>
-        <div class="border-t border-default p-4 sm:p-6">
+        <div v-if="$slots.default" class="border-t border-default p-4 sm:p-6">
           <slot />
         </div>
 

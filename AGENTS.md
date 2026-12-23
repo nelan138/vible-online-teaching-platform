@@ -2,6 +2,10 @@
 
 Make only the changes needed for the requested task. If you notice unrelated cleanup, briefly tell the user what you found and where. Leave it untouched unless the user asks you to address it.
 
+## Frontend UI
+
+Leave accessibility to the browser and Nuxt UI. Do not add custom `aria-*` attributes, explicit ARIA roles, or accessibility-only markup or tests. Do not change the layout or replace components for accessibility reasons.
+
 ## Frontend and backend changes
 
 Work on one side at a time. If a task requires changes to both frontend and backend code, explain why and ask the user to confirm the scope and order before editing both sides. Make and verify each change separately. If the need to change the other side emerges during a fix, pause and get confirmation before switching.

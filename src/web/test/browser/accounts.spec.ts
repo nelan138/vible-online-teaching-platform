@@ -29,7 +29,7 @@ test("TC-01 duplicate registration preserves the original account", async ({ pag
   await credentials(page, "register", original.email);
   await page.getByRole("radio", { name: "Teacher" }).click();
   await button(page, "Register").click();
-  await expect(page.locator("form [role=alert]")).toBeVisible();
+  await expect(page.getByText("An account with this email already exists.")).toBeVisible();
   expect((await page.request.get("/api/auth/me")).status()).toBe(401);
   expect(await get(original.page, "/api/auth/me")).toMatchObject({ id: original.id, role: "student" });
 });
@@ -57,7 +57,7 @@ test("TC-02 wrong password leaves My Courses protected", async ({ page, register
   const student = await register("student");
   await credentials(page, "login", student.email, "wrong-password");
   await button(page, "Log in").click();
-  await expect(page.locator("form [role=alert]")).toBeVisible();
+  await expect(page.getByText("Email or password is incorrect.")).toBeVisible();
   expect((await page.request.get("/api/auth/me")).status()).toBe(401);
   await page.goto("/user/courses");
   await expect(page).toHaveURL(/\/account\/login\?/);

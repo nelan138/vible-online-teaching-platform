@@ -1,7 +1,7 @@
 <template>
   <div>
-    <p v-if="loading" role="status" class="py-6">Loading discussions…</p>
-    <div v-else-if="loadError" class="py-6 space-y-3" role="alert">
+    <p v-if="loading" class="py-6">Loading discussions…</p>
+    <div v-else-if="loadError" class="py-6 space-y-3">
       <p class="text-error">{{ loadError }}</p>
       <UButton label="Retry" @click="loadPosts" />
     </div>
@@ -25,7 +25,6 @@
 
           <p
             v-if="error && error.parentId === null"
-            role="alert"
             class="text-sm text-error"
           >
             {{ error.message }}
@@ -62,7 +61,7 @@
               }}</span>
 
               <UBadge v-if="thread.isAnnouncement" label="Announcement" />
-              <span aria-hidden="true">·</span>
+              <span>·</span>
 
               <time
                 :datetime="thread.postedAt"
@@ -84,7 +83,6 @@
               variant="subtle"
               color="neutral"
               class="rounded-full"
-              :aria-expanded="replyTo === thread.id"
               :disabled="saving"
               @click="openReply(replyTo === thread.id ? null : thread.id)"
             />
@@ -125,7 +123,6 @@
 
                 <p
                   v-if="error?.parentId === thread.id"
-                  role="alert"
                   class="text-sm text-error"
                 >
                   {{ error.message }}

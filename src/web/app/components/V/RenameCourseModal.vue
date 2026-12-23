@@ -11,7 +11,7 @@
           <UInput v-model="form.name" size="lg" autofocus class="w-full" />
         </UFormField>
 
-        <p v-if="status.errorMessage" role="alert" class="text-sm text-error">{{ status.errorMessage }}</p>
+        <p v-if="status.errorMessage" class="text-sm text-error">{{ status.errorMessage }}</p>
       </UForm>
     </template>
 

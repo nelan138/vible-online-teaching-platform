@@ -27,7 +27,7 @@
             @change="pickFiles"
           >
         </label>
-        <p v-if="fileError || status.errorMessage" role="alert" class="text-error">
+        <p v-if="fileError || status.errorMessage" class="text-error">
           {{ fileError || status.errorMessage }}
         </p>
         <div class="flex justify-end gap-2">

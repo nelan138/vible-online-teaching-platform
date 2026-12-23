@@ -1,13 +1,12 @@
 <template>
    <div class="flex items-center gap-3 px-2 py-4">
-      <UIcon :name="fileIcon" class="size-6 shrink-0" aria-hidden="true" />
+      <UIcon :name="fileIcon" class="size-6 shrink-0" />
 
       <div class="flex min-w-0 flex-1 flex-col gap-1">
          <button
             type="button"
             class="cursor-pointer text-start text-link wrap-anywhere underline disabled:cursor-wait"
             :disabled="downloading"
-            :aria-busy="downloading"
             @click="emit('download', file)"
          >{{ file.name }}</button>
 

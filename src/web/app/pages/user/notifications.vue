@@ -1,8 +1,8 @@
 <template>
   <UContainer>
     <h1 class="text-heading-1">Notifications</h1>
-    <p v-if="loading" role="status">Loading notifications…</p>
-    <div v-else-if="error" role="alert" class="space-y-3">
+    <p v-if="loading">Loading notifications…</p>
+    <div v-else-if="error" class="space-y-3">
       <p class="text-error">{{ error }}</p>
       <UButton label="Retry" @click="load" />
     </div>

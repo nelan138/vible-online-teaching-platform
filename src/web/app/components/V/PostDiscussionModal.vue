@@ -6,7 +6,7 @@
           <UTextarea v-model="body" autofocus autoresize required :rows="4" class="w-full" />
         </UFormField>
 
-        <p v-if="status.errorMessage" role="alert" class="text-sm text-error">{{ status.errorMessage }}</p>
+        <p v-if="status.errorMessage" class="text-sm text-error">{{ status.errorMessage }}</p>
 
         <div class="flex justify-end gap-2">
           <UButton label="Cancel" :disabled="status.saving" @click="emit('close')" />

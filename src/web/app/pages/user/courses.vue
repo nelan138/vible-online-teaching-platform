@@ -3,7 +3,7 @@
     <h1 class="text-heading-1">My Courses</h1>
 
     <div v-if="mode" class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <p id="course-picker-instructions" class="text-sm text-toned">
+      <p class="text-sm text-toned">
         {{
           mode === "single"
             ? "Choose a course to rename."
@@ -31,8 +31,8 @@
       </div>
     </div>
 
-    <p v-if="loading" role="status">Loading courses…</p>
-    <div v-else-if="loadError" class="space-y-3" role="alert">
+    <p v-if="loading">Loading courses…</p>
+    <div v-else-if="loadError" class="space-y-3">
       <p class="text-error">{{ loadError }}</p>
       <UButton label="Retry" @click="loadCourses" />
     </div>
@@ -53,11 +53,7 @@
           v-if="mode"
           data-course-picker
           type="button"
-          :aria-label="card.title"
-          aria-describedby="course-picker-instructions"
-          :aria-pressed="
-            mode === 'multiple' ? selectedIds.has(card.key) : undefined
-          "
+          :title="card.title"
           class="absolute inset-0 z-20 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-info motion-safe:transition-[box-shadow,background-color]"
           :class="
             mode === 'single'
@@ -77,7 +73,6 @@
           <UButton
             icon="lucide:trash"
             label="Delete course(s)"
-            variant="solid"
             color="error"
             :disabled="!cards.length"
             @click="startPicking('multiple')"
@@ -86,8 +81,6 @@
           <UButton
             icon="lucide:pen-line"
             label="Rename course"
-            variant="solid"
-            color="info"
             :disabled="!cards.length"
             @click="startPicking('single')"
           />
@@ -95,8 +88,6 @@
           <UButton
             icon="lucide:book-plus"
             label="Add course"
-            variant="solid"
-            color="info"
             @click="openAddCourse"
           />
         </template>
@@ -105,7 +96,6 @@
           v-if="user.role === 'student'"
           icon="lucide:log-in"
           label="Join course"
-          variant="solid"
           @click="openJoinCourse()"
         />
       </VDropdownMenu>
