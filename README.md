@@ -1,19 +1,42 @@
 # Vible
 
-Vible is an online teaching platform built with Nuxt 4. The UI, API, database tools and scheduled cleanup Worker share one package and one lockfile in [src/web/](src/web/).
+Vible is an online teaching platform. Teachers publish materials and assignments, approve enrollment requests, and grade work. Students join courses, submit files, and read feedback.
 
-## Local development
+[GitHub repository](https://github.com/nelan138/vible-online-teaching-platform) · [Releases](https://github.com/nelan138/vible-online-teaching-platform/releases) · [Install and run](#install-and-run-locally) · [User guide](#user-guide) · [PA3 architecture](#pa3-architecture-and-repository-layout)
 
-Use Node 26, pnpm 12.28.0 and Docker Compose. The [package manifest](src/web/package.json) lists all supported Node versions. Start with a disposable local database.
+## PA5 release notes
+
+**Proposed release tag** `v1.0.0` · **Status** Unreleased
+
+- **Accounts and courses** — Register with email and password as a teacher or student. Teachers can create, rename, and delete courses and approve requests made through an invite code or link.
+- **Coursework** — Publish files and assignments with deadlines and a late policy. Students can submit, withdraw, and replace work while submissions are open. The assignment card shows late status, grades, and feedback.
+- **Communication** — Use the course forum for posts and announcements. Check **Notifications** for in-app updates.
+- **Deployment** — The web app and API run together on Render. Neon provides PostgreSQL, private file storage, and scheduled cleanup.
+
+## Install and run locally
+
+Use Git, Bash, Node.js 26.14.0 with npm, pnpm 12.28.0, OpenSSL, and a running Docker daemon. The [package manifest](src/web/package.json) lists other supported Node versions.
 
 ```sh
-cd src/web
+git clone https://github.com/nelan138/vible-online-teaching-platform.git
+cd vible-online-teaching-platform/src/web
 pnpm install --frozen-lockfile
-cp .env.example .env
-openssl rand -base64 32
+npm run local
 ```
 
-Set `NUXT_JWT_SECRET` in `src/web/.env` to the generated value. Drizzle uses `DATABASE_URL` over TCP. Nuxt uses `NUXT_DATABASE_URL` through the local Neon HTTP proxy. Run the remaining commands from `src/web/`.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Use this exact origin for sign-in. A fresh database starts empty, so register accounts using the [user guide](#user-guide).
+
+The [local launcher](src/web/scripts/local.sh) sets the database URLs, generates a session secret, starts or reuses PostgreSQL 16 and the Neon HTTP proxy, applies migrations, and starts Nuxt. Wrangler emulates file storage locally. The default setup needs no `.env` file or cloud credentials.
+
+- Keep ports `3000` (Nuxt), `55437` (PostgreSQL), and `4444` (proxy) available. The proxy hostname `db.localtest.me` must resolve to `127.0.0.1`.
+- Press **Ctrl+C** to stop Nuxt and the containers the launcher started. The Docker volume `vible-local-dev-pg16` keeps your database between runs.
+- For a disposable database, stop the local stack first and run `npm run local -- --temporary`. This changes PostgreSQL storage only.
+
+### Manual configuration with Docker Compose
+
+Use this option if you want to manage the local services and session secret yourself. Stop the launcher first because both setups use port `4444`. Compose uses its own database volume and exposes PostgreSQL on port `5432`.
+
+From `src/web/`, copy [`.env.example`](src/web/.env.example) to `.env` and set `NUXT_JWT_SECRET` to the output of `openssl rand -base64 32`. Keep the example database URLs and browser origin for the default [Compose configuration](src/web/docker-compose.yml).
 
 ```sh
 docker compose up -d --wait
@@ -21,44 +44,59 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Open [localhost:3000](http://localhost:3000) and register a teacher or student. If you change the browser origin, change `NUXT_PUBLIC_APP_ORIGIN` to match. Local development emulates R2.
+Open [http://localhost:3000](http://localhost:3000). Stop Nuxt with **Ctrl+C**, then run `docker compose down`.
 
-## Project layout
+## User guide
 
-The repository keeps source code in [src/](src/), documentation in [docs/](docs/) and assignment submissions in [pa/](pa/). Test plans, cases and reports belong in [docs/test/](docs/test/). The paths below are relative to `src/web/`.
+To try both roles, use a normal browser window for the teacher and a private window for the student. Register each account with a different email address. The **+** button in the lower-right corner opens the actions menu.
 
-| Path | Responsibility |
+1. **Teacher** — Open **Courses → + → Add course**, enter a name, and select **Create**. Open the course and share its **Invite code** or use **Copy invite link**.
+2. **Student** — Open **Courses → + → Join course**, enter the code, and select **Request to join**. The course stays pending until the teacher approves it.
+3. **Teacher** — In **Participants**, open the menu beside the student's name and select **Approve**. Return to **Content → + → Add assignment**, enter a name, set a future deadline, and select **Publish**. Use **+ → Add content** to share course materials.
+4. **Student** — Reopen **Courses**, enter the approved course, and choose **Submit file** on the assignment. Pick a nonempty [supported file](src/web/shared/upload.ts) up to 20 MiB, such as a PDF. To replace it, choose **Withdraw submission**, confirm, and submit again.
+5. **Teacher** — Choose **See submissions → Grade**, enter a score and optional feedback, and select **Save grade**. The student can reopen the assignment to see the result.
+
+## Build and run the Node server
+
+The [Render deployment](render.yaml) uses `pnpm build:render` for Node. The default `pnpm build` targets Cloudflare Pages. To run the Node build yourself, install dependencies as above and export these settings in the shell that will run the server.
+
+| Environment variable | Value |
 | --- | --- |
-| `app/` | Pages, components, Pinia stores and composables |
-| `server/api/`, `server/services/` | Nitro routes, access checks and business rules |
-| `server/db/` | Drizzle schema and Neon client |
-| `shared/` | Response types, Zod schemas, auth constants and upload rules |
-| `drizzle/`, `scripts/seed.ts` | Migration history and optional sample data |
-| `workers/reconciler/` | Scheduled Cloudflare Worker that cleans up orphaned files |
-| `test/` | Executable unit, database and HTTP tests |
+| `NUXT_DATABASE_URL` | Unpooled Neon PostgreSQL connection string for the target database |
+| `NUXT_JWT_SECRET` | Generate once with `openssl rand -base64 32` and keep it stable across restarts |
+| `NUXT_PUBLIC_APP_ORIGIN` | Exact browser origin, such as `http://127.0.0.1:3000` for the command below |
+| `AWS_ENDPOINT_URL_S3`, `AWS_REGION` | S3 endpoint and region for the private Neon bucket named `vible-files` |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Credentials for that bucket |
 
-Nuxt imports shared code through `#shared`. Keep database drivers and credentials out of `shared/`. Drizzle and the scheduled Worker use relative imports so they can run independently of Nuxt. The [pnpm settings](src/web/pnpm-workspace.yaml) only configure dependency build permissions.
+Run these commands from `src/web/`. The migration command updates the database selected by `NUXT_DATABASE_URL`. Check the target before running it.
 
-## Checks
+```sh
+pnpm build:render
+DATABASE_URL="$NUXT_DATABASE_URL" pnpm db:migrate
+HOST=127.0.0.1 PORT=3000 node .output/server/index.mjs
+```
 
-Run these commands from `src/web/`.
+Open [`/api/health`](http://127.0.0.1:3000/api/health) and expect `{"ok":true}`. Then sign in and upload and download a file to verify the database and storage. See the [deployment guide](docs/dev/deployment.md) for Render configuration and the daily Neon cleanup function.
 
-| Command | What it checks |
-| --- | --- |
-| `pnpm lint` | ESLint for Vue and TypeScript |
-| `pnpm typecheck` | Nuxt app, server, shared types, scripts, tests and Worker |
-| `pnpm test` | Unit tests without external services |
-| `pnpm test:db` | Creates, migrates and truncates the disposable `vible_test` database using the local stack |
-| `pnpm test:e2e` | Sends real requests to the running app at `http://localhost:3000` or `E2E_BASE_URL`. Use a disposable app, database and bucket. |
-| `pnpm build` | Produces the Cloudflare Pages bundle in `dist/` |
-| `pnpm preview` | Serves the built Pages bundle at `http://localhost:3000` with Wrangler. Stop the dev server first. |
+## PA3 architecture and repository layout
 
-After changing the schema, run `pnpm db:generate`, review the SQL in `drizzle/` and apply it with `pnpm db:migrate`. **`pnpm db:seed` wipes the configured database tables.** See [development data](docs/dev-notes/app/data.md) before using it.
+[PA3 §§3.1–3.5](pa/PA3/T06-PA3.pdf#page=11) describe the web client, API, database, and storage. The implementation combines the proposed `apps/web`, `packages/db`, and `packages/shared` into one Nuxt 4 package under [`src/web/`](src/web/). Paths in the table are relative to that directory.
 
-## Cloudflare
+| PA3 responsibility | Implementation | What lives there |
+| --- | --- | --- |
+| Presentation | [`app/`](src/web/app/) | Vue pages, Nuxt UI components, route middleware, composables, and Pinia stores |
+| API controllers and security guards | [`server/api/`](src/web/server/api/), [`server/middleware/`](src/web/server/middleware/), [`server/utils/`](src/web/server/utils/) | Nitro routes, session and role checks, request validation, and upload checks |
+| Application services | [`server/services/`](src/web/server/services/) | Account, course, enrollment, material, assignment, submission, discussion, and notification rules |
+| Data access and relational database | [`server/db/`](src/web/server/db/), [`drizzle/`](src/web/drizzle/) | PostgreSQL client, Drizzle schemas, and migrations. Services issue queries directly and check ownership and enrollment. |
+| Object storage and cleanup | [`server/storage/`](src/web/server/storage/), [`workers/reconciler/`](src/web/workers/reconciler/) | Private file operations and scheduled removal of unreferenced objects |
+| Shared contracts | [`shared/`](src/web/shared/) | TypeScript types, Zod schemas, authentication constants, and file rules |
 
-Set the Cloudflare Pages root directory to `src/web`, the build command to `pnpm build` and the output directory to `dist`. Configure the `NUXT_*` values from [.env.example](src/web/.env.example) and the `R2_BUCKET` binding in [wrangler.jsonc](src/web/wrangler.jsonc).
+Since PA3, the team has moved hosting and file storage from Cloudflare Pages and R2 to Render and Neon. Local development still uses the Wrangler R2 emulator. Vible handles email and password sign-in and session cookies itself. Google sign-in and email alerts are unavailable.
 
-The [cleanup Worker](src/web/workers/reconciler/wrangler.jsonc) runs daily at 03:00 UTC. Configure its own `DATABASE_URL` secret for Neon HTTP and the same R2 bucket as the web app. To run the Worker locally, set `DATABASE_URL` in `src/web/workers/reconciler/.dev.vars` to the value of the web app’s `NUXT_DATABASE_URL` so both use the proxy.
+At the repository root, [`docs/dev/`](docs/dev/) contains development references, [`docs/test/`](docs/test/) holds test plans and reports, and [`pa/`](pa/) contains assignment deliverables. [Web CI](.github/workflows/ci.yml) builds and tests the Node deployment.
 
-From `src/web/`, verify the bundle with `pnpm exec wrangler deploy --dry-run --config workers/reconciler/wrangler.jsonc`. The separate `pnpm deploy:reconciler` command publishes the Worker.
+## Verification
+
+From `src/web/`, run `pnpm lint`, `pnpm typecheck`, and `pnpm test`. The [test guide](docs/dev/testing.md) explains how to run the [database, API, and browser suites](src/web/test/) with isolated services.
+
+**Skip `pnpm db:seed` during installation.** It truncates the configured tables and inserts placeholder data. See the [seed guide](docs/dev/database/seed.md) before using it.
