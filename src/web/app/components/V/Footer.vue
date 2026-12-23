@@ -2,18 +2,13 @@
    <UFooter
       :ui="{
          top: 'mt-24 pt-5 pb-0 lg:pt-5 lg:pb-0',
-         container: 'max-w-none lg:px-[3.75%] lg:py-6',
-         right: 'gap-4',
+         container: 'max-w-none lg:py-6',
+         center: 'hidden',
+         right: 'gap-2 lg:pe-14',
       }"
    >
       <template #top>
-         <USeparator>
-            <UIcon
-               name="logos:nuxt-icon"
-               class="footer-mark h-5 w-6"
-               aria-hidden="true"
-            />
-         </USeparator>
+         <USeparator />
       </template>
 
       <template #left>
@@ -22,29 +17,17 @@
          </p>
       </template>
 
-      <ul class="flex items-center gap-5 text-sm font-medium text-muted">
-         <li
-            v-for="label in ['Community', 'Contribution', 'Team']"
-            :key="label"
-         >
-            {{ label }}
-         </li>
-      </ul>
-
       <template #right>
-         <UIcon
-            v-for="icon in [
-               'nuxt-icon',
-               'discord-icon',
-               'x',
-               'bluesky',
-               'github-icon',
-            ]"
-            :key="icon"
-            :name="'logos:' + icon"
-            class="footer-mark size-5"
-            aria-hidden="true"
-         />
+         <UButton
+            to="https://github.com/nelan138/vible-online-teaching-platform"
+            title="GitHub"
+            target="_blank"
+         >
+            <UIcon name="logos:github-icon" class="footer-mark size-5" />
+         </UButton>
+         <UButton to="https://discord.gg/g9xv36VByq" title="Discord" target="_blank">
+            <UIcon name="logos:discord-icon" class="footer-mark size-5" />
+         </UButton>
       </template>
    </UFooter>
 </template>

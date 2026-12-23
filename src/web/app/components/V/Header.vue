@@ -2,7 +2,7 @@
    <UHeader :title="title" to="/">
       <template #right>
          <ClientOnly>
-            <UButton v-if="signedIn" icon="i-lucide-bell" to="/user/notifications" aria-label="Notifications" />
+            <UButton v-if="signedIn" icon="i-lucide-bell" to="/user/notifications" title="Notifications" />
          </ClientOnly>
 
          <UColorModeButton />
@@ -13,7 +13,7 @@
                side: 'bottom',
             }"
          >
-            <UButton icon="lucide:user" aria-label="Account menu" class="border rounded-full p-1" />
+            <UButton icon="lucide:user" title="Account menu" class="border rounded-full p-1" />
 
             <template #content-bottom>
                <UButton

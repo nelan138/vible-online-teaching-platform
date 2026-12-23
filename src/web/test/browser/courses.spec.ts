@@ -27,7 +27,15 @@ test("TC-03 only the owner can publish, only the owner and approved students can
   for (const { page } of [owner, member]) {
     await page.goto(course.url);
     await expect(page.getByRole("heading", { name: "Week 2" })).toBeVisible();
-    await expect(button(page, "Add content")).toHaveCount(page === owner.page ? 1 : 0);
+    await expect(button(page, "Add content")).toHaveCount(0);
+    await expect(button(page, "Add assignment")).toHaveCount(0);
+    if (page === owner.page) {
+      await button(page, "Actions").click();
+      await expect(button(page, "Add content")).toBeVisible();
+      await expect(button(page, "Add assignment")).toBeVisible();
+    } else {
+      await expect(button(page, "Actions")).toHaveCount(0);
+    }
     expect(await get(page, course.api + "/contents")).toHaveLength(2);
     await checkFile(page, path, [200]);
   }

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { zip } from "../archives";
-import { button, checkFile, createCourse, deadline, enroll, expect, get, headers, lesson, test } from "./fixtures";
+import { action, button, checkFile, createCourse, deadline, enroll, expect, get, headers, lesson, test } from "./fixtures";
 
 async function assignment(course: Awaited<ReturnType<typeof createCourse>>, name: string) {
   const { page } = course.owner;
@@ -19,7 +19,7 @@ test("TC-09 publish, download and delete a real archive", async ({ register }) =
   await enroll(course, student);
   const { page } = owner;
   await page.goto(course.url);
-  await button(page, "Add content").click();
+  await action(page, "Add content");
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill("Week 1");
   await dialog.locator("input[type=file]").setInputFiles(lesson);
@@ -53,7 +53,7 @@ test("TC-13 save and reopen the deadline and both late settings", async ({ regis
   const dialog = page.getByRole("dialog");
   const toggle = dialog.getByRole("checkbox", { name: "Allow late submissions" });
   await page.goto(course.url);
-  await button(page, "Add assignment").click();
+  await action(page, "Add assignment");
   await dialog.getByLabel("Name").fill("Worksheet 1");
   await dialog.getByLabel("Deadline").fill(due.slice(0, 16));
   await expect(toggle).not.toBeChecked();
@@ -110,21 +110,26 @@ test("TC-16 replace a submission through the student controls and reopen it", as
   await assignment(course, "Worksheet");
   const { page } = student;
   await page.goto(course.url);
+  const submit = button(page, "Submit file");
+  const withdraw = button(page, "Withdraw submission");
 
   for (const name of ["a.zip", "b.zip"]) {
-    const submit = button(page, "Submit file");
     const [picker] = await Promise.all([page.waitForEvent("filechooser"), submit.click()]);
     const buffer = zip(name);
     await picker.setFiles({ name, mimeType: "application/zip", buffer });
     await expect(button(page, name)).toBeVisible();
+    await expect(withdraw).toBeEnabled();
+    await expect(submit).toHaveCount(0);
     await page.reload();
-    await expect(submit).toBeDisabled();
+    await expect(withdraw).toBeEnabled();
+    await expect(submit).toHaveCount(0);
     const [download] = await Promise.all([page.waitForEvent("download"), button(page, name).click()]);
     expect(buffer.equals(await readFile(await download.path()))).toBe(true);
     if (name === "a.zip") {
-      await button(page, "Withdraw submission").click();
+      await withdraw.click();
       await button(page, "Withdraw").click();
       await expect(submit).toBeEnabled();
+      await expect(withdraw).toHaveCount(0);
     }
   }
   await expect(button(page, "a.zip")).toHaveCount(0);

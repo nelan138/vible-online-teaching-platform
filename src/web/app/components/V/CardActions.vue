@@ -1,6 +1,6 @@
 <template>
   <UDropdownMenu :items="items" :content="{ align: 'end' }">
-    <UButton icon="lucide:ellipsis-vertical" :aria-label="`Actions for ${item.name}`" />
+    <UButton icon="lucide:ellipsis-vertical" :title="`Actions for ${item.name}`" />
   </UDropdownMenu>
 
   <UModal
@@ -33,7 +33,7 @@
           :items="fileOptions"
         />
 
-        <p v-if="status.errorMessage" role="alert" class="text-sm text-error">{{ status.errorMessage }}</p>
+        <p v-if="status.errorMessage" class="text-sm text-error">{{ status.errorMessage }}</p>
 
         <div class="flex justify-end gap-2">
           <UButton label="Cancel" color="neutral" variant="ghost" :disabled="status.saving" @click="open = false" />

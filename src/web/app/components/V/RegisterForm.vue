@@ -51,7 +51,7 @@
                   />
                </UFormField>
 
-               <p v-if="errorMessage" role="alert" class="text-sm text-error">
+               <p v-if="errorMessage" class="text-sm text-error">
                   {{ errorMessage }}
                </p>
 

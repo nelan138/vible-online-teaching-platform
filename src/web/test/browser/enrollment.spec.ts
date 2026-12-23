@@ -29,7 +29,7 @@ for (const route of ["code", "link", "invalid"]) {
     }
     await button(page, "Request to join").click();
     if (route === "invalid") {
-      await expect(dialog.getByRole("alert")).toBeVisible();
+      await expect(dialog.getByText("Course for this invite code not found.")).toBeVisible();
       expect(await get(page, "/api/enrollments")).toEqual([]);
     } else {
       await expect(dialog).toBeHidden();

@@ -1,8 +1,8 @@
 <template>
   <UContainer>
     <h1 class="text-heading-1">Notifications</h1>
-    <p v-if="loading" role="status">Loading notifications…</p>
-    <div v-else-if="error" role="alert" class="space-y-3">
+    <p v-if="loading">Loading notifications…</p>
+    <div v-else-if="error" class="space-y-3">
       <p class="text-error">{{ error }}</p>
       <UButton label="Retry" @click="load" />
     </div>
@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 const store = useUserNotificationsStore();
-const toast = useToast();
+const toast = useAppToast();
 const loading = ref(false);
 const error = ref("");
 const busy = reactive(new Set<string>());
@@ -45,8 +45,7 @@ async function dismiss(id: string) {
   try {
     await store.delete(id);
   } catch (cause) {
-    toast.add({ title: "Could not dismiss notification", color: "error",
-      description: cause instanceof Error ? cause.message : undefined });
+    toast.error("Could not dismiss notification", cause);
   } finally {
     busy.delete(id);
   }

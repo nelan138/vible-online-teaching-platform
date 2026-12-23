@@ -11,7 +11,7 @@
           <UInput v-model="form.inviteCode" autofocus autocomplete="off" :maxlength="64" class="w-full" />
         </UFormField>
 
-        <p v-if="status.errorMessage" role="alert" class="text-error">
+        <p v-if="status.errorMessage" class="text-error">
           {{ status.errorMessage }}
         </p>
 

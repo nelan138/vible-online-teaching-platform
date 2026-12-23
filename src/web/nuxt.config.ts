@@ -2,6 +2,7 @@ export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: false },
   modules: ["@nuxt/ui", "@nuxt/image", "@pinia/nuxt", "nitro-cloudflare-dev"],
+  ui: { content: true, prose: false },
   css: ["~/assets/css/main.css"],
   // The signed-in app is client-rendered: the browser's cookie jar carries the
   // session and refresh happens in the browser (ADR-003). Account pages stay SSR.

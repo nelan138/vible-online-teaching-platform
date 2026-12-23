@@ -1,6 +1,6 @@
 <template>
    <UDropdownMenu
-      class="fixed right-4 bottom-4 z-100"
+      class="fixed right-4 bottom-4 z-100 sm:right-6 sm:bottom-6"
       :ui="{ content: 'floating-menu-content overflow-visible bg-transparent shadow-none ring-0 data-[state=open]:animate-none data-[state=closed]:animate-none' }"
       :content="{
          align: 'end',
@@ -10,7 +10,7 @@
       <template #content-top>
          <div
             :ref="setItemDelays"
-            class="menu-actions mb-2 flex flex-col items-end gap-2 *:rounded-3xl *:p-4"
+            class="menu-actions flex flex-col items-end gap-2 *:rounded-full *:bg-default *:px-4 *:py-2.5 *:shadow-md *:ring *:ring-default *:hover:bg-elevated"
          >
             <slot />
          </div>
@@ -19,12 +19,12 @@
       <template #default="{ open }">
          <UButton
             icon="lucide:plus"
-            aria-label="Actions"
+            title="Actions"
+            color="neutral"
             variant="solid"
-            size="lg"
-            color="info"
-            class="p-4 transition-transform duration-200 motion-reduce:transition-none"
-            :class="{ '-rotate-45 rounded-full bg-info': open }"
+            size="xl"
+            class="size-12 justify-center rounded-full shadow-md"
+            :ui="{ leadingIcon: ['motion-safe:transition-transform duration-200', open && '-rotate-45'] }"
          />
       </template>
    </UDropdownMenu>

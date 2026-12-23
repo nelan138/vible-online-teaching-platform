@@ -4,8 +4,8 @@
 
     <h1 class="text-heading-1">My Courses</h1>
 
-    <p v-if="loading" role="status">Loading courses…</p>
-    <div v-else-if="loadError" class="space-y-3" role="alert">
+    <p v-if="loading">Loading courses…</p>
+    <div v-else-if="loadError" class="space-y-3">
       <p class="text-error">{{ loadError }}</p>
       <UButton label="Retry" @click="loadCourses" />
     </div>
