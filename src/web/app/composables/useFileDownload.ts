@@ -1,8 +1,9 @@
 import { reactive } from "vue";
+import { useAppToast } from "./useAppToast";
 
 export function useFileDownload() {
    const store = useCourseDetailsStore();
-   const toast = useToast();
+   const toast = useAppToast();
    const downloading = reactive(new Set<string>());
 
    async function download(file: Attachment) {
@@ -21,11 +22,7 @@ export function useFileDownload() {
             setTimeout(() => URL.revokeObjectURL(url), 1000);
          }
       } catch (error) {
-         toast.add({
-            title: "Could not download the file",
-            description: error instanceof Error ? error.message : undefined,
-            color: "error",
-         });
+         toast.error("Could not download the file", error);
       } finally {
          downloading.delete(file.id);
       }

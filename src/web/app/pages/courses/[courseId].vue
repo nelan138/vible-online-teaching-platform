@@ -79,7 +79,7 @@ const details = useCourseDetailsStore();
 const teacherCourses = useTeacherCoursesStore();
 const enrollments = useStudentEnrollmentsStore();
 const discussion = useCourseDiscussionStore();
-const toast = useToast();
+const toast = useAppToast();
 const menuOpen = ref(false);
 const overlay = useOverlay();
 const loading = ref(false);
@@ -95,10 +95,10 @@ async function copyInviteLink() {
   try {
     await navigator.clipboard.writeText(link.href);
     manualLink.value = "";
-    toast.add({ title: "Invite link copied" });
+    toast.success("Invite link copied");
   } catch {
     manualLink.value = link.href;
-    toast.add({ title: "Select and copy the link below the invite code", color: "warning" });
+    toast.warning("Select and copy the link below the invite code");
   }
 }
 
@@ -122,7 +122,7 @@ async function loadCourse() {
 
 void loadCourse();
 const links = user.role === "teacher" ? teacherCourses : enrollments;
-void links.load(user.id).catch(() => toast.add({ title: "Could not refresh your course list", color: "error" }));
+void links.load(user.id).catch(() => toast.error("Could not refresh your course list"));
 
 let closeDialog: (() => void) | undefined;
 onScopeDispose(() => closeDialog?.());
@@ -139,7 +139,7 @@ function openPostDiscussion() {
       const saved = await submit(() => discussion.add({ courseId, parentPostId: null, body }));
       if (saved && closeDialog === modal.close) {
         modal.close();
-        toast.add({ title: "Discussion posted" });
+        toast.success("Discussion posted");
       }
     },
   });

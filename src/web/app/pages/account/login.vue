@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-const toast = useToast();
+const toast = useAppToast();
 const route = useRoute();
 const { login } = useAuth();
 const { status, submit } = useDialogSubmit("Could not sign in.");
@@ -23,6 +23,6 @@ async function onFormSubmit(credentials: { email: string; password: string }) {
 }
 
 function onGoogleSignIn() {
-  toast.add({ title: "Google sign-in is not available yet", description: "Use your email and password." });
+  toast.info("Google sign-in is not available yet", "Use your email and password.");
 }
 </script>

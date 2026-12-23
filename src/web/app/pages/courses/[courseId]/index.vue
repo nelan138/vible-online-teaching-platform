@@ -221,7 +221,7 @@ function openItem(kind: "content" | "assignment", id?: string) {
       });
       if (saved && closeDialog === modal.close) {
         modal.close();
-        toast.add({ title: id ? "Files attached" : "Published", description: name || undefined });
+        toast.success(id ? "Files attached" : "Published", name || undefined);
       }
     },
   });
@@ -257,7 +257,7 @@ const filesByAssignment = computed(
 
 /* BR-06: the server re-checks the type and the 20 MiB limit (NFR-08). */
 const ACCEPTED_EXTENSIONS = ALLOWED_UPLOAD_TYPES.map(type => type.extension).join(",");
-const toast = useToast();
+const toast = useAppToast();
 const fileInput = useTemplateRef<HTMLInputElement>("fileInput");
 const pickedAssignment = ref<string | null>(null);
 const submitting = ref(false);
@@ -276,13 +276,9 @@ async function onFilePicked(event: Event) {
   submitting.value = true;
   try {
     await studentSubmissionStore.add({ assignmentId, attachment: file });
-    toast.add({ title: "Submission received", description: file.name });
+    toast.success("Submission received", file.name);
   } catch (error) {
-    toast.add({
-      title: "Could not submit the file",
-      description: error instanceof Error ? error.message : undefined,
-      color: "error",
-    });
+    toast.error("Could not submit the file", error);
   } finally {
     submitting.value = false;
   }
@@ -298,13 +294,9 @@ async function withdraw() {
   try {
     await studentSubmissionStore.delete(submission.id);
     withdrawId.value = null;
-    toast.add({ title: "Submission withdrawn" });
+    toast.success("Submission withdrawn");
   } catch (error) {
-    toast.add({
-      title: "Could not withdraw the submission",
-      description: error instanceof Error ? error.message : undefined,
-      color: "error",
-    });
+    toast.error("Could not withdraw the submission", error);
   } finally {
     submitting.value = false;
   }

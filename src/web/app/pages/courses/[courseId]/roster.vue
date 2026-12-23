@@ -44,7 +44,7 @@ const user = route.meta.user;
 const details = useCourseDetailsStore();
 const owner = computed(() => details.course?.teacherId === user.id);
 const store = useCourseEnrollmentsStore();
-const toast = useToast();
+const toast = useAppToast();
 const busy = reactive(new Set<string>());
 const loading = ref(false);
 const loadError = ref("");
@@ -76,11 +76,7 @@ function actionsFor(row: Enrollment) {
     try {
       await store[action](courseId, studentId);
     } catch (error) {
-      toast.add({
-        title: "Could not update enrollment",
-        description: error instanceof Error ? error.message : undefined,
-        color: "error",
-      });
+      toast.error("Could not update enrollment", error);
     } finally {
       busy.delete(studentId);
     }

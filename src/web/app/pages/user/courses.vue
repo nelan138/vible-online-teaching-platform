@@ -129,7 +129,7 @@ const teacherCoursesStore = useTeacherCoursesStore();
 const studentEnrollmentsStore = useStudentEnrollmentsStore();
 
 const user: User = route.meta.user;
-const toast = useToast();
+const toast = useAppToast();
 const overlay = useOverlay();
 const menuOpen = ref(false);
 const { mode, selectedIds, select, start, cancel } = useItemSelection();
@@ -236,7 +236,7 @@ function openJoinCourse(initialCode = "") {
       const sent = await submit(() => studentEnrollmentsStore.add(user.id, inviteCode));
       if (sent && closeDialog === modal.close) {
         modal.close();
-        toast.add({ title: "Join request sent", description: "Waiting for teacher approval." });
+        toast.success("Join request sent", "Waiting for teacher approval.");
       }
     },
   });
@@ -280,7 +280,7 @@ watch([loading, () => route.query.invite], ([busy, invite]) => {
   delete query.invite;
   void navigateTo({ path: route.path, query, hash: route.hash }, { replace: true });
   if (user.role !== "student") {
-    toast.add({ title: "Only student accounts can join a course", color: "warning" });
+    toast.warning("Only student accounts can join a course");
     return;
   }
   const code = typeof invite === "string" ? invite.trim() : "";

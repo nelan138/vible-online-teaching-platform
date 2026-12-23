@@ -11,7 +11,7 @@
 <script setup lang="ts">
 import type { RegisterInput } from "#shared/schemas";
 
-const toast = useToast();
+const toast = useAppToast();
 const route = useRoute();
 const { register } = useAuth();
 const { status, submit } = useDialogSubmit("Could not create the account.");
@@ -23,6 +23,6 @@ async function onFormSubmit(input: RegisterInput) {
 }
 
 function onGoogleSignUp() {
-   toast.add({ title: "Google sign-up is not available yet", description: "Use your email and password." });
+   toast.info("Google sign-up is not available yet", "Use your email and password.");
 }
 </script>

@@ -77,6 +77,7 @@ it("refreshes before a download, prevents duplicate clicks and reports missing f
   vi.stubGlobal("useApi", () => api);
   const add = vi.fn();
   vi.stubGlobal("useToast", () => ({ add }));
+  vi.stubGlobal("useAppConfig", () => ({ ui: { icons: { error: "i-lucide-circle-x" } } }));
   const link = { click: vi.fn(), href: "", download: "" };
   vi.stubGlobal("document", { createElement: () => link });
   const release = vi.spyOn(URL, "revokeObjectURL");
@@ -89,7 +90,10 @@ it("refreshes before a download, prevents duplicate clicks and reports missing f
   vi.runAllTimers();
   expect(release).toHaveBeenCalledWith(link.href);
   await download(file);
-  expect(add).toHaveBeenCalledWith(expect.objectContaining({ description: "File missing" }));
+  expect(add).toHaveBeenCalledWith(expect.objectContaining({
+    title: "Could not download the file", description: "File missing",
+    color: "error", icon: "i-lucide-circle-x",
+  }));
   expect(link.click).toHaveBeenCalledOnce();
   expect(downloading.size).toBe(0);
 });
