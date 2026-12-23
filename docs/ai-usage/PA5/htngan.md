@@ -1,0 +1,9 @@
+# PA5 AI Usage Log — Huỳnh Trung Ngạn
+
+| # | Member | Tool | Task / purpose | How the output was verified and changed |
+|---|---|---|---|---|
+| 1 | Huỳnh Trung Ngạn | Codex, Antigravity (Claude and Gemini) | Integrate the frontend and backend into one Nuxt application. | Removed duplicate types and upload helpers while keeping the database schema unchanged. All 138 tests in the integration branch passed, along with lint, type checks and the production build. |
+| 2 | Huỳnh Trung Ngạn | Codex, Antigravity (Claude and Gemini) | Review and fix cases where simultaneous requests could cause data loss. | Added regression tests for deleting a discussion while a reply was being saved and for cleaning up a file while it was being attached. Updated both operations to protect new replies and attachments. All 210 tests in that revision passed. |
+| 3 | Huỳnh Trung Ngạn | Codex, Antigravity (Gemini) | Evaluate free hosting options and deploy Vible. | Compared hosting limits with the CPU time needed to verify passwords and the storage needed for uploads. Switched from the planned Cloudflare setup to Render and Neon. Verified the live health check and signed in with separate Teacher and Student accounts. |
+| 4 | Huỳnh Trung Ngạn | Codex, Antigravity (Gemini) | Automate the PA4 test cases and configure GitHub Actions for pull requests. | Checked the tests against all 20 planned functional cases and corrected a browser timing issue. PR #196 built successfully and passed 276 automated checks. The report kept two keyboard defects open and marked deployment acceptance as pending. |
+| 5 | Huỳnh Trung Ngạn | Codex | Prepare the PA5 report and the working software demo. | Compared the implementation with PA3 and checked the reported results against both test workbooks. Checked that the 6:11 demo covers F01–F05. File uploads were demonstrated locally after they failed on Render. |
